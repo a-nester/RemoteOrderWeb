@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { SearchInput } from '../../components/SearchInput';
 import { Plus, Printer, Edit, Trash2, Search, Truck, AlertCircle } from 'lucide-react';
 import { RouteSheetService } from '../../services/routeSheet.service';
 import type { RouteSheet } from '../../types/routeSheet';
@@ -225,11 +226,12 @@ export default function RouteSheetList() {
                             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                 <Search className="h-4 w-4 text-gray-400" />
                             </div>
-                            <input
+                            <SearchInput
                                 type="text"
                                 placeholder="Пошук за номером, водієм, коментарем..."
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
+                                onClear={() => setSearchTerm('')}
                                 className="pl-9 w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-md text-xs h-[38px]"
                             />
                         </div>

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { SearchInput } from "../../components/SearchInput";
 import {
   SessionService,
   type UserSessionItem,
@@ -187,10 +188,11 @@ export default function UserSessions() {
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
               <Search className="h-4 w-4" />
             </div>
-            <input
+            <SearchInput
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              onClear={() => setSearchQuery("")}
               placeholder="Введіть email, IP адреси..."
               className="pl-9 w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-gray-700 dark:text-white text-sm"
             />

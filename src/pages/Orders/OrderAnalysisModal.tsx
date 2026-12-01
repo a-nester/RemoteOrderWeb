@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { SearchInput } from '../../components/SearchInput';
 import { useTranslation } from 'react-i18next';
 import { X, Search, RefreshCw, Download, Printer, ArrowUpDown, ArrowUp, ArrowDown, Users, Package, Weight, DollarSign, Calendar } from 'lucide-react';
 import { OrderService } from '../../services/order.service';
@@ -356,11 +357,12 @@ export default function OrderAnalysisModal({
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 <Search className="h-4 w-4 text-gray-400" />
               </div>
-              <input
+              <SearchInput
                 type="text"
                 placeholder="Пошук за назвою контрагента..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
+                onClear={() => setSearchTerm('')}
                 className="pl-9 block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 dark:text-white sm:text-sm h-9 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
               />
             </div>

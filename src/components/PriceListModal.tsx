@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X, FileSpreadsheet, FileText, Download, ChevronDown } from 'lucide-react';
 import { CounterpartyService } from '../services/counterparty.service';
@@ -29,6 +29,7 @@ export default function PriceListModal({ isOpen, onClose, priceTypes, selectedCa
     const [counterparties, setCounterparties] = useState<Counterparty[]>([]);
     const [selectedCounterparty, setSelectedCounterparty] = useState<Counterparty | null>(null);
     const [clientSearchText, setClientSearchText] = useState('');
+    const clientInputRef = useRef<HTMLInputElement | null>(null);
     const [isClientDropdownOpen, setIsClientDropdownOpen] = useState(false);
     const [activeDiscounts, setActiveDiscounts] = useState<Record<string, ActiveClientDiscount>>({});
 
@@ -123,6 +124,7 @@ export default function PriceListModal({ isOpen, onClose, priceTypes, selectedCa
                         </label>
                         <div className="relative">
                             <input
+                                ref={clientInputRef}
                                 type="text"
                                 value={isClientDropdownOpen ? clientSearchText : (selectedCounterparty ? selectedCounterparty.name : clientSearchText)}
                                 onChange={(e) => {
@@ -141,14 +143,21 @@ export default function PriceListModal({ isOpen, onClose, priceTypes, selectedCa
                                 placeholder="Введіть назву клієнта або виберіть зі списку..."
                                 className="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white py-2 pl-3 pr-10 text-sm"
                             />
-                            {selectedCounterparty ? (
+                            {(selectedCounterparty || clientSearchText) ? (
                                 <button
                                     type="button"
-                                    onClick={() => {
+                                    tabIndex={-1}
+                                    aria-label="Очистити пошук"
+                                    onMouseDown={(e) => e.preventDefault()}
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
                                         setSelectedCounterparty(null);
                                         setClientSearchText('');
+                                        setIsClientDropdownOpen(true);
+                                        clientInputRef.current?.focus();
                                     }}
-                                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                                    className="absolute inset-y-0 right-0 w-9 flex items-center justify-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
                                 >
                                     <X size={16} />
                                 </button>

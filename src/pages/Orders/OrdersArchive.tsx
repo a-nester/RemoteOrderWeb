@@ -1,5 +1,6 @@
 
 import { useNavigate } from 'react-router-dom';
+import { SearchInput } from '../../components/SearchInput';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Search } from 'lucide-react';
@@ -100,11 +101,12 @@ export default function OrdersArchive() {
                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <Search size={18} className="text-gray-400" />
                         </div>
-                        <input
+                        <SearchInput
                             type="text"
                             placeholder={t('common.search', 'Search...')}
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
+                            onClear={() => setSearchTerm('')}
                             className="pl-10 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white sm:text-sm"
                         />
                     </div>

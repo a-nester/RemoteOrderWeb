@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo, Fragment } from 'react';
+import { SearchInput } from '../../components/SearchInput';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Save, CheckCircle, RotateCcw, Search, Percent, UserCheck, Copy, Calculator } from 'lucide-react';
 import { ClientPriceDocumentsService } from '../../services/clientPriceDocuments.service';
@@ -411,13 +412,17 @@ export default function ClientPriceDocumentEditor() {
                     </label>
                     <div className="relative">
                         <UserCheck className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                        <input
+                        <SearchInput
                             type="text"
                             placeholder="Оберіть клієнта..."
                             disabled={isReadOnly}
                             value={cpSearch}
                             onChange={(e) => {
                                 setCpSearch(e.target.value);
+                                setIsCpDropdownOpen(true);
+                            }}
+                            onClear={() => {
+                                setCpSearch('');
                                 setIsCpDropdownOpen(true);
                             }}
                             onFocus={() => setIsCpDropdownOpen(true)}
@@ -540,11 +545,12 @@ export default function ClientPriceDocumentEditor() {
                 {/* Product Search */}
                 <div className="relative flex-1 w-full">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                    <input
+                    <SearchInput
                         type="text"
                         placeholder="Пошук товару в таблиці за назвою..."
                         value={productSearch}
                         onChange={(e) => setProductSearch(e.target.value)}
+                        onClear={() => setProductSearch('')}
                         className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                     />
                 </div>

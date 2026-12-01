@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { SearchInput } from './SearchInput';
 import { X, Printer, Save, CheckSquare, Square, Truck, AlertCircle } from 'lucide-react';
 import { RealizationService } from '../services/realization.service';
 import { RouteSheetService } from '../services/routeSheet.service';
@@ -452,12 +453,13 @@ export default function RouteSheetModal({
 
                     {/* Search and Summary bar */}
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                        <div className="flex-1 min-w-[200px]">
-                            <input
+                        <div className="relative flex-1 min-w-[200px]">
+                            <SearchInput
                                 type="text"
                                 placeholder="Пошук за номером, клієнтом, папкою..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
+                                onClear={() => setSearchQuery('')}
                                 className="w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-md px-3 py-1 text-xs h-[34px]"
                             />
                         </div>

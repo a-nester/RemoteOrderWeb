@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, Fragment } from "react";
+import { SearchInput } from "../../components/SearchInput";
 import {
   ReportsService,
   type SalesByClient,
@@ -665,13 +666,16 @@ function MultiSelectDropdown<T>({
           />
           {/* Dropdown Menu */}
           <div className="absolute left-0 mt-1 w-72 bg-white border border-gray-200 rounded-md shadow-lg z-50 p-2 space-y-2">
-            <input
-              type="text"
-              placeholder="Пошук..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full px-2.5 py-1 text-xs border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
-            />
+            <div className="relative">
+              <SearchInput
+                type="text"
+                placeholder="Пошук..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                onClear={() => setSearchTerm("")}
+                className="w-full px-2.5 py-1 text-xs border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
+              />
+            </div>
             {filteredItems.length > 0 && (
               <div className="flex justify-between items-center px-1">
                 <button
@@ -1544,16 +1548,19 @@ export default function SalesReport() {
             <label className="block text-sm mb-1 text-gray-600 font-medium">
               {t("common.product", "Товар")}
             </label>
-            <input
-              type="text"
-              value={productFilter}
-              onChange={(e) => setProductFilter(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") fetchSales();
-              }}
-              placeholder={t("common.product", "Товар")}
-              className="border border-gray-300 px-3 py-1.5 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-[220px]"
-            />
+            <div className="relative">
+              <SearchInput
+                type="text"
+                value={productFilter}
+                onChange={(e) => setProductFilter(e.target.value)}
+                onClear={() => setProductFilter("")}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") fetchSales();
+                }}
+                placeholder={t("common.product", "Товар")}
+                className="border border-gray-300 px-3 py-1.5 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-[220px] w-full"
+              />
+            </div>
           </div>
         )}
 

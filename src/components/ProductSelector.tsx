@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { SearchInput } from "./SearchInput";
 import { useTranslation } from "react-i18next";
 import { Search, X } from "lucide-react";
 import type { Product } from "../types/product";
@@ -96,11 +97,12 @@ export default function ProductSelector({
               className="absolute left-3 top-2.5 text-gray-400"
               size={18}
             />
-            <input
+            <SearchInput
               type="text"
               placeholder={t("common.search", "Пошук за назвою...")}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
+              onClear={() => setSearchTerm("")}
               className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
             />
           </div>

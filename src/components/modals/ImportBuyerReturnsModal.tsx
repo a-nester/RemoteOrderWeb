@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { SearchInput } from "../SearchInput";
 import { useTranslation } from "react-i18next";
 import { X, Search, FileDown } from "lucide-react";
 import { buyerReturnService } from "../../services/buyerReturnService";
@@ -132,10 +133,11 @@ export default function ImportBuyerReturnsModal({
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 <Search size={18} className="text-gray-400" />
               </div>
-              <input
+              <SearchInput
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
+                onClear={() => setSearchTerm("")}
                 placeholder={t("common.search", "Пошук...")}
                 className="pl-10 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
               />

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { SearchInput } from "../../components/SearchInput";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { FinanceService } from "../../services/finance.service";
@@ -415,10 +416,11 @@ export default function CashTransactions() {
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
               <Search className="h-4 w-4 text-gray-400" />
             </div>
-            <input
+            <SearchInput
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              onClear={() => setSearchQuery("")}
               placeholder="Пошук..."
               className="pl-9 w-full rounded-md border border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white py-2"
             />

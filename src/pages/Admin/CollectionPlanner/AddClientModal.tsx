@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { SearchInput } from "../../../components/SearchInput";
 import { CounterpartyService } from "../../../services/counterparty.service";
 import { UsersService } from "../../../services/users.service";
 import { useAuthStore } from "../../../store/auth.store";
@@ -175,11 +176,12 @@ export default function AddClientModal({
                 className="absolute left-3 top-2.5 text-gray-400"
                 size={16}
               />
-              <input
+              <SearchInput
                 type="text"
                 placeholder={t("common.search", "Пошук за назвою...")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
+                onClear={() => setSearch("")}
                 className="w-full pl-9 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm text-sm focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white"
               />
             </div>

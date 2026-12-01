@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { SearchInput } from '../../components/SearchInput';
 import { X, CheckCircle, Save, Search, Plus, RotateCcw } from 'lucide-react';
 import { InventoryCountService } from '../../services/inventoryCount.service';
 import type { InventoryCountItem } from '../../services/inventoryCount.service';
@@ -317,10 +318,11 @@ export default function InventoryCountModal({ isOpen, onClose, documentId, onSuc
           <div className="flex justify-between items-center gap-4 pt-2">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-2.5 text-gray-400" size={18} />
-              <input
+              <SearchInput
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                onClear={() => setSearchQuery('')}
                 placeholder="Пошук товару за кодом або назвою..."
                 className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 dark:text-white"
               />
