@@ -1,7 +1,7 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Printer, Edit, CheckCircle, FileText, Download } from "lucide-react";
+import { ArrowLeft, Printer, Edit, CheckCircle, FileText, Download, MoreVertical } from "lucide-react";
 import { jsPDF } from "jspdf";
 import html2canvas from "html2canvas";
 import * as XLSX from "xlsx";
@@ -23,6 +23,28 @@ export default function RealizationDetails() {
   const [organization, setOrganization] = useState<Organization | null>(null);
   const [loading, setLoading] = useState(true);
   const [stockError, setStockError] = useState<{productName: string, needed: number, missing: number} | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
+      if (mobileMenuRef.current && !mobileMenuRef.current.contains(event.target as Node)) {
+        setMobileMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("touchstart", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("touchstart", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [mobileMenuOpen]);
 
   useEffect(() => {
     loadData();
@@ -266,70 +288,116 @@ export default function RealizationDetails() {
 
       <div className="max-w-4xl mx-auto p-4 md:p-8 bg-white dark:bg-gray-800 shadow-lg rounded-lg print:shadow-none print:w-full print:m-0 print:p-0">
       {/* Header / Actions */}
-      <div className="flex justify-between items-center mb-8 print:hidden">
+      <div className="flex flex-wrap justify-between items-center gap-2 md:gap-4 mb-6 md:mb-8 print:hidden">
         <button
           onClick={() => navigate("/realizations")}
-          className="flex items-center text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
+          className="flex items-center text-sm md:text-base text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white shrink-0"
         >
-          <ArrowLeft className="mr-2" size={20} />
+          <ArrowLeft className="mr-1.5 md:mr-2" size={20} />
           {t("common.back", "Back")}
         </button>
-        <div className="flex items-center space-x-4">
+
+        <div className="flex flex-wrap items-center justify-end gap-2 md:gap-3">
           {!isPosted && (
             <>
               <button
                 onClick={() => navigate(`/realizations/${id}/edit`)}
-                className="flex items-center px-4 py-2 text-indigo-600 bg-indigo-50 rounded hover:bg-indigo-100 dark:bg-indigo-900/30 dark:text-indigo-400 dark:hover:bg-indigo-900/50"
+                className="flex items-center px-3 md:px-4 py-2 text-sm md:text-base text-indigo-600 bg-indigo-50 rounded hover:bg-indigo-100 dark:bg-indigo-900/30 dark:text-indigo-400 dark:hover:bg-indigo-900/50"
               >
-                <Edit className="mr-2" size={20} />
+                <Edit className="mr-1.5 md:mr-2" size={18} />
                 {t("common.edit", "Edit")}
               </button>
               <button
                 onClick={handlePost}
-                className="flex items-center px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
+                className="flex items-center px-3 md:px-4 py-2 text-sm md:text-base bg-green-600 text-white rounded hover:bg-green-700"
               >
-                <CheckCircle className="mr-2" size={20} />
+                <CheckCircle className="mr-1.5 md:mr-2" size={18} />
                 {t("action.post", "Провести")}
               </button>
             </>
           )}
+
           <button
             onClick={handlePrint}
-            className="flex items-center px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+            className="flex items-center px-3 md:px-4 py-2 text-sm md:text-base bg-blue-600 text-white rounded hover:bg-blue-700"
           >
-            <Printer className="mr-2" size={20} />
+            <Printer className="mr-1.5 md:mr-2" size={18} />
             {t("common.print", "Print")}
           </button>
+
+          {/* Desktop PDF & Excel (always shown on md+); on mobile shown inline only for draft */}
           <button
             onClick={handleExportPDF}
-            className="flex items-center px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 mx-2"
+            className={`${isPosted ? "hidden md:flex" : "flex"} items-center px-3 md:px-4 py-2 text-sm md:text-base bg-red-600 text-white rounded hover:bg-red-700`}
           >
-            <FileText className="mr-2" size={20} />
+            <FileText className="mr-1.5 md:mr-2" size={18} />
             PDF
           </button>
           <button
             onClick={handleExportExcel}
-            className="flex items-center px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
+            className={`${isPosted ? "hidden md:flex" : "flex"} items-center px-3 md:px-4 py-2 text-sm md:text-base bg-green-600 text-white rounded hover:bg-green-700`}
           >
-            <Download className="mr-2" size={20} />
+            <Download className="mr-1.5 md:mr-2" size={18} />
             Excel
           </button>
-        </div>
 
-        {isPosted && (
-          <button
-            onClick={handleUnpost}
-            disabled={!canUnpost}
-            title={!canUnpost ? "У вас відсутні права на розпроведення накладних" : "Розпровести реалізацію"}
-            className={`flex items-center px-4 py-2 rounded font-medium text-white transition-colors ${
-              canUnpost
-                ? "bg-red-600 hover:bg-red-700 cursor-pointer"
-                : "bg-red-300 dark:bg-red-950/60 dark:text-red-300 cursor-not-allowed opacity-75"
-            }`}
-          >
-            Розпровести
-          </button>
-        )}
+          {isPosted && (
+            <>
+              <button
+                onClick={handleUnpost}
+                disabled={!canUnpost}
+                title={!canUnpost ? "У вас відсутні права на розпроведення накладних" : "Розпровести реалізацію"}
+                className={`flex items-center px-3 md:px-4 py-2 text-sm md:text-base rounded font-medium text-white transition-colors ${
+                  canUnpost
+                    ? "bg-red-600 hover:bg-red-700 cursor-pointer"
+                    : "bg-red-300 dark:bg-red-950/60 dark:text-red-300 cursor-not-allowed opacity-75"
+                }`}
+              >
+                Розпровести
+              </button>
+
+              {/* Mobile Context Menu (vertical dots) for PDF & Excel */}
+              <div ref={mobileMenuRef} className="relative md:hidden">
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen((prev) => !prev)}
+                  aria-label="Додаткові дії"
+                  aria-expanded={mobileMenuOpen}
+                  className="flex items-center justify-center p-2 rounded border border-gray-300 dark:border-gray-600 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 transition-colors"
+                >
+                  <MoreVertical size={20} />
+                </button>
+
+                {mobileMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-44 rounded-md shadow-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 py-1 z-30">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        handleExportPDF();
+                      }}
+                      className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                    >
+                      <FileText size={16} className="text-red-600 dark:text-red-400" />
+                      <span>PDF</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        handleExportExcel();
+                      }}
+                      className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                    >
+                      <Download size={16} className="text-green-600 dark:text-green-400" />
+                      <span>Excel</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       {/* Content */}
