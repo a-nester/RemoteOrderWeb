@@ -341,82 +341,76 @@ export default function RealizationDetails() {
             {t("common.print", "Print")}
           </button>
 
-          {/* Desktop PDF & Excel (always shown on md+); on mobile shown inline with flexible width for draft */}
+          {/* Desktop PDF & Excel (on mobile moved into vertical dots context menu) */}
           <button
             onClick={handleExportPDF}
-            className={`${
-              isPosted ? "hidden md:flex" : "flex flex-1 md:flex-none justify-center"
-            } items-center px-2.5 md:px-4 py-2 text-xs sm:text-sm md:text-base whitespace-nowrap bg-red-600 text-white rounded hover:bg-red-700`}
+            className="hidden md:flex items-center px-4 py-2 text-base whitespace-nowrap bg-red-600 text-white rounded hover:bg-red-700"
           >
-            <FileText className="mr-1 md:mr-2 shrink-0" size={16} />
+            <FileText className="mr-2 shrink-0" size={16} />
             PDF
           </button>
           <button
             onClick={handleExportExcel}
-            className={`${
-              isPosted ? "hidden md:flex" : "flex flex-1 md:flex-none justify-center"
-            } items-center px-2.5 md:px-4 py-2 text-xs sm:text-sm md:text-base whitespace-nowrap bg-green-600 text-white rounded hover:bg-green-700`}
+            className="hidden md:flex items-center px-4 py-2 text-base whitespace-nowrap bg-green-600 text-white rounded hover:bg-green-700"
           >
-            <Download className="mr-1 md:mr-2 shrink-0" size={16} />
+            <Download className="mr-2 shrink-0" size={16} />
             Excel
           </button>
 
           {isPosted && (
-            <>
-              <button
-                onClick={handleUnpost}
-                disabled={!canUnpost}
-                title={!canUnpost ? "У вас відсутні права на розпроведення накладних" : "Розпровести реалізацію"}
-                className={`flex items-center px-3 md:px-4 py-2 text-sm md:text-base rounded font-medium text-white transition-colors ${
-                  canUnpost
-                    ? "bg-red-600 hover:bg-red-700 cursor-pointer"
-                    : "bg-red-300 dark:bg-red-950/60 dark:text-red-300 cursor-not-allowed opacity-75"
-                }`}
-              >
-                Розпровести
-              </button>
+            <button
+              onClick={handleUnpost}
+              disabled={!canUnpost}
+              title={!canUnpost ? "У вас відсутні права на розпроведення накладних" : "Розпровести реалізацію"}
+              className={`flex items-center px-3 md:px-4 py-2 text-sm md:text-base rounded font-medium text-white transition-colors ${
+                canUnpost
+                  ? "bg-red-600 hover:bg-red-700 cursor-pointer"
+                  : "bg-red-300 dark:bg-red-950/60 dark:text-red-300 cursor-not-allowed opacity-75"
+              }`}
+            >
+              Розпровести
+            </button>
+          )}
 
-              {/* Mobile Context Menu (vertical dots) for PDF & Excel */}
-              <div ref={mobileMenuRef} className="relative md:hidden">
+          {/* Mobile Context Menu (vertical dots) for PDF & Excel */}
+          <div ref={mobileMenuRef} className="relative md:hidden shrink-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label="Додаткові дії"
+              aria-expanded={mobileMenuOpen}
+              className="flex items-center justify-center p-2 rounded border border-gray-300 dark:border-gray-600 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 transition-colors"
+            >
+              <MoreVertical size={20} />
+            </button>
+
+            {mobileMenuOpen && (
+              <div className="absolute right-0 mt-2 w-44 rounded-md shadow-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 py-1 z-30">
                 <button
                   type="button"
-                  onClick={() => setMobileMenuOpen((prev) => !prev)}
-                  aria-label="Додаткові дії"
-                  aria-expanded={mobileMenuOpen}
-                  className="flex items-center justify-center p-2 rounded border border-gray-300 dark:border-gray-600 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 transition-colors"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    handleExportPDF();
+                  }}
+                  className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
                 >
-                  <MoreVertical size={20} />
+                  <FileText size={16} className="text-red-600 dark:text-red-400" />
+                  <span>PDF</span>
                 </button>
-
-                {mobileMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-44 rounded-md shadow-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 py-1 z-30">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMobileMenuOpen(false);
-                        handleExportPDF();
-                      }}
-                      className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                    >
-                      <FileText size={16} className="text-red-600 dark:text-red-400" />
-                      <span>PDF</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMobileMenuOpen(false);
-                        handleExportExcel();
-                      }}
-                      className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                    >
-                      <Download size={16} className="text-green-600 dark:text-green-400" />
-                      <span>Excel</span>
-                    </button>
-                  </div>
-                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    handleExportExcel();
+                  }}
+                  className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                >
+                  <Download size={16} className="text-green-600 dark:text-green-400" />
+                  <span>Excel</span>
+                </button>
               </div>
-            </>
-          )}
+            )}
+          </div>
         </div>
       </div>
 
