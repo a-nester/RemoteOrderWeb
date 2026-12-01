@@ -6,6 +6,15 @@ export interface BackupFile {
   filename: string;
   size: number;
   createdAt: string;
+  telegramSent?: boolean;
+  telegramError?: string;
+}
+
+export interface TelegramBackupSettings {
+  telegramBotToken: string;
+  telegramChatId: string;
+  configured: boolean;
+  updatedAt: string | null;
 }
 
 const BACKUP_API_URL = `${API_URL}/admin/backups`;
@@ -58,5 +67,30 @@ export const BackupService = {
    */
   deleteBackup: async (filename: string): Promise<void> => {
     await axios.delete(`${BACKUP_API_URL}/${filename}`, { headers: getAuthHeader() });
+  },
+
+  /**
+   * Loads Telegram backup channel settings.
+   */
+  getTelegramSettings: async (): Promise<TelegramBackupSettings> => {
+    const response = await axios.get(`${BACKUP_API_URL}/telegram-settings`, {
+      headers: getAuthHeader()
+    });
+    return response.data?.data || response.data;
+  },
+
+  /**
+   * Saves Telegram backup channel settings.
+   */
+  saveTelegramSettings: async (
+    telegramBotToken: string,
+    telegramChatId: string
+  ): Promise<TelegramBackupSettings> => {
+    const response = await axios.put(
+      `${BACKUP_API_URL}/telegram-settings`,
+      { telegramBotToken, telegramChatId },
+      { headers: getAuthHeader() }
+    );
+    return response.data?.data || response.data;
   }
 };
