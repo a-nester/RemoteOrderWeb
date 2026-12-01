@@ -586,35 +586,35 @@ export default function OrderForm({
       }
     >
       {/* Header */}
-      <div className="flex items-center justify-between px-4 sm:px-0 mt-4 sm:mt-0">
-        <div className="flex items-center">
+      <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between px-2 sm:px-0 mt-3 sm:mt-0">
+        <div className="flex items-center min-w-0">
           <button
             onClick={() => navigate(backUrl)}
-            className="mr-4 text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
+            className="mr-3 md:mr-4 text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white shrink-0"
           >
             <ArrowLeft size={24} />
           </button>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+          <h1 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-white truncate">
             {title}
           </h1>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 md:gap-2 w-full md:w-auto">
           {isRealization && (
             <button
               onClick={() => handleSave("saveAndPost")}
               disabled={saving}
-              className="flex items-center px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:opacity-50"
+              className="flex flex-1 md:flex-none items-center justify-center px-2.5 md:px-4 py-2 text-xs sm:text-sm md:text-base whitespace-nowrap bg-green-600 text-white rounded-md hover:bg-green-700 disabled:opacity-50"
             >
-              <Check className="mr-2" size={18} />
+              <Check className="mr-1 md:mr-2 shrink-0" size={16} />
               {saving ? t("common.saving", "Saving...") : "Зберегти і провести"}
             </button>
           )}
           <button
             onClick={() => handleSave("save")}
             disabled={saving}
-            className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50"
+            className="flex flex-1 md:flex-none items-center justify-center px-2.5 md:px-4 py-2 text-xs sm:text-sm md:text-base whitespace-nowrap bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50"
           >
-            <Save className="mr-2" size={18} />
+            <Save className="mr-1 md:mr-2 shrink-0" size={16} />
             {saving
               ? t("common.saving", "Saving...")
               : t("common.save", "Save")}

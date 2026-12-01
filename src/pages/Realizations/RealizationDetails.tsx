@@ -288,30 +288,42 @@ export default function RealizationDetails() {
 
       <div className="max-w-4xl mx-auto p-4 md:p-8 bg-white dark:bg-gray-800 shadow-lg rounded-lg print:shadow-none print:w-full print:m-0 print:p-0">
       {/* Header / Actions */}
-      <div className="flex flex-wrap justify-between items-center gap-2 md:gap-4 mb-6 md:mb-8 print:hidden">
+      <div
+        className={`flex ${
+          isPosted
+            ? "flex-wrap justify-between items-center gap-2 md:gap-4"
+            : "flex-col items-stretch gap-2.5 md:flex-row md:items-center md:justify-between md:gap-4"
+        } mb-6 md:mb-8 print:hidden`}
+      >
         <button
           onClick={() => navigate("/realizations")}
-          className="flex items-center text-sm md:text-base text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white shrink-0"
+          className="flex items-center text-sm md:text-base text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white shrink-0 self-start md:self-auto"
         >
           <ArrowLeft className="mr-1.5 md:mr-2" size={20} />
           {t("common.back", "Back")}
         </button>
 
-        <div className="flex flex-wrap items-center justify-end gap-2 md:gap-3">
+        <div
+          className={
+            isPosted
+              ? "flex flex-wrap items-center justify-end gap-2 md:gap-3"
+              : "flex flex-wrap items-center gap-1.5 md:gap-3 w-full md:w-auto md:justify-end"
+          }
+        >
           {!isPosted && (
             <>
               <button
                 onClick={() => navigate(`/realizations/${id}/edit`)}
-                className="flex items-center px-3 md:px-4 py-2 text-sm md:text-base text-indigo-600 bg-indigo-50 rounded hover:bg-indigo-100 dark:bg-indigo-900/30 dark:text-indigo-400 dark:hover:bg-indigo-900/50"
+                className="flex flex-1 md:flex-none items-center justify-center px-2.5 md:px-4 py-2 text-xs sm:text-sm md:text-base whitespace-nowrap text-indigo-600 bg-indigo-50 rounded hover:bg-indigo-100 dark:bg-indigo-900/30 dark:text-indigo-400 dark:hover:bg-indigo-900/50"
               >
-                <Edit className="mr-1.5 md:mr-2" size={18} />
+                <Edit className="mr-1 md:mr-2 shrink-0" size={16} />
                 {t("common.edit", "Edit")}
               </button>
               <button
                 onClick={handlePost}
-                className="flex items-center px-3 md:px-4 py-2 text-sm md:text-base bg-green-600 text-white rounded hover:bg-green-700"
+                className="flex flex-1 md:flex-none items-center justify-center px-2.5 md:px-4 py-2 text-xs sm:text-sm md:text-base whitespace-nowrap bg-green-600 text-white rounded hover:bg-green-700"
               >
-                <CheckCircle className="mr-1.5 md:mr-2" size={18} />
+                <CheckCircle className="mr-1 md:mr-2 shrink-0" size={16} />
                 {t("action.post", "Провести")}
               </button>
             </>
@@ -319,25 +331,33 @@ export default function RealizationDetails() {
 
           <button
             onClick={handlePrint}
-            className="flex items-center px-3 md:px-4 py-2 text-sm md:text-base bg-blue-600 text-white rounded hover:bg-blue-700"
+            className={`flex ${
+              isPosted ? "" : "flex-1 md:flex-none justify-center"
+            } items-center px-2.5 md:px-4 py-2 ${
+              isPosted ? "text-sm md:text-base" : "text-xs sm:text-sm md:text-base"
+            } whitespace-nowrap bg-blue-600 text-white rounded hover:bg-blue-700`}
           >
-            <Printer className="mr-1.5 md:mr-2" size={18} />
+            <Printer className="mr-1 md:mr-2 shrink-0" size={16} />
             {t("common.print", "Print")}
           </button>
 
-          {/* Desktop PDF & Excel (always shown on md+); on mobile shown inline only for draft */}
+          {/* Desktop PDF & Excel (always shown on md+); on mobile shown inline with flexible width for draft */}
           <button
             onClick={handleExportPDF}
-            className={`${isPosted ? "hidden md:flex" : "flex"} items-center px-3 md:px-4 py-2 text-sm md:text-base bg-red-600 text-white rounded hover:bg-red-700`}
+            className={`${
+              isPosted ? "hidden md:flex" : "flex flex-1 md:flex-none justify-center"
+            } items-center px-2.5 md:px-4 py-2 text-xs sm:text-sm md:text-base whitespace-nowrap bg-red-600 text-white rounded hover:bg-red-700`}
           >
-            <FileText className="mr-1.5 md:mr-2" size={18} />
+            <FileText className="mr-1 md:mr-2 shrink-0" size={16} />
             PDF
           </button>
           <button
             onClick={handleExportExcel}
-            className={`${isPosted ? "hidden md:flex" : "flex"} items-center px-3 md:px-4 py-2 text-sm md:text-base bg-green-600 text-white rounded hover:bg-green-700`}
+            className={`${
+              isPosted ? "hidden md:flex" : "flex flex-1 md:flex-none justify-center"
+            } items-center px-2.5 md:px-4 py-2 text-xs sm:text-sm md:text-base whitespace-nowrap bg-green-600 text-white rounded hover:bg-green-700`}
           >
-            <Download className="mr-1.5 md:mr-2" size={18} />
+            <Download className="mr-1 md:mr-2 shrink-0" size={16} />
             Excel
           </button>
 
