@@ -22,6 +22,8 @@ import RealizationList from "./pages/Realizations";
 import RealizationDetails from "./pages/Realizations/RealizationDetails";
 import RealizationEdit from "./pages/Realizations/RealizationEdit";
 import RealizationCreate from "./pages/Realizations/RealizationCreate";
+import OfficialInvoicePrint from "./pages/Realizations/OfficialInvoicePrint";
+import RealizationTtnPrint from "./pages/Realizations/RealizationTtnPrint";
 import RouteSheetList from "./pages/RouteSheets";
 import RouteSheetPrint from "./pages/RouteSheets/RouteSheetPrint";
 import BuyerReturnList from "./pages/BuyerReturns";
@@ -408,6 +410,22 @@ function App() {
                 <Layout>
                   <RealizationEdit />
                 </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/realizations/:id/print-official"
+            element={
+              <ProtectedRoute>
+                <OfficialInvoicePrint />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/realizations/:id/print-ttn"
+            element={
+              <ProtectedRoute>
+                <RealizationTtnPrint />
               </ProtectedRoute>
             }
           />

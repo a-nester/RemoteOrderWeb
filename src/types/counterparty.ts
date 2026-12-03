@@ -12,6 +12,7 @@ export interface Counterparty {
     address?: string;
     phone?: string;
     contactPerson?: string;
+    edrpou?: string;
     isBuyer: boolean;
     isSeller: boolean;
     priceTypeId?: string;

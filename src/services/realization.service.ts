@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { API_URL } from '../constants/api';
 import { useAuthStore } from '../store/auth.store';
-import type { Realization } from '../types/realization';
+import type { Realization, OfficialDocsMetadata, TtnPresetsResponse } from '../types/realization';
 
 const BASE_URL = `${API_URL}/realizations`;
 
@@ -56,6 +56,16 @@ export const RealizationService = {
 
     unpostRealization: async (id: string): Promise<{ success: boolean }> => {
         const response = await axios.post(`${BASE_URL}/${id}/unpost`, {}, { headers: getAuthHeader() });
+        return response.data;
+    },
+
+    getTtnPresets: async (): Promise<TtnPresetsResponse> => {
+        const response = await axios.get(`${BASE_URL}/ttn-presets`, { headers: getAuthHeader() });
+        return response.data;
+    },
+
+    saveOfficialDocs: async (id: string, data: OfficialDocsMetadata): Promise<OfficialDocsMetadata & { id: string }> => {
+        const response = await axios.patch(`${BASE_URL}/${id}/official-docs`, data, { headers: getAuthHeader() });
         return response.data;
     }
 };

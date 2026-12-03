@@ -13,10 +13,45 @@ export interface RealizationItem {
     realizationId?: string;
     productId: string;
     productName?: string; // Enriched
+    unit?: string;
+    category?: string;
+    weight?: number;
     quantity: number;
     price: number;
     total: number;
     createdAt?: string;
+}
+
+export interface OfficialDocsMetadata {
+    accountingNumber?: string | null;
+    driverName?: string | null;
+    driverPosition?: string | null;
+    vehicleInfo?: string | null;
+    vehicleLength?: string | null;
+    vehicleWidth?: string | null;
+    vehicleHeight?: string | null;
+    transportType?: string | null;
+}
+
+export interface TtnDriverPreset {
+    value: string;
+    position: string;
+    lastUsedAt?: string;
+}
+
+export interface TtnVehiclePreset {
+    value: string;
+    length: string;
+    width: string;
+    height: string;
+    transportType: string;
+    lastUsedAt?: string;
+}
+
+export interface TtnPresetsResponse {
+    drivers: TtnDriverPreset[];
+    vehicles: TtnVehiclePreset[];
+    lastAccountingNumber: string | null;
 }
 
 export interface Realization {
@@ -35,13 +70,26 @@ export interface Realization {
     createdBy?: string;
     profit?: number;
 
+    // Official VAT invoice & TTN metadata
+    accountingNumber?: string | null;
+    driverName?: string | null;
+    driverPosition?: string | null;
+    vehicleInfo?: string | null;
+    vehicleLength?: string | null;
+    vehicleWidth?: string | null;
+    vehicleHeight?: string | null;
+    transportType?: string | null;
+
     // Enriched
     counterpartyName?: string;
     counterpartyAddress?: string;
     counterpartyPhone?: string;
+    counterpartyEdrpou?: string;
+    counterpartyDefaultSalesType?: string;
     counterpartyGroupName?: string;
     warehouseName?: string;
     organizationName?: string;
+    organizationFullDetails?: string;
     organizationRequisites?: OrganizationRequisites;
     items?: RealizationItem[];
     isDeleted?: boolean;

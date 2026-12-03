@@ -9,6 +9,7 @@ import { useAuthStore } from "../../store/auth.store";
 
 const DEFAULT_REQUISITES: OrganizationRequisites = {
   edrpou: "",
+  phone: "",
   tin: "",
   accountNumber: "",
   bankName: "",
@@ -17,6 +18,7 @@ const DEFAULT_REQUISITES: OrganizationRequisites = {
   placeOfIssue: "",
   printedFields: {
     edrpou: false,
+    phone: false,
     tin: false,
     accountNumber: false,
     bankName: false,
@@ -32,6 +34,7 @@ const REQUISITE_FIELDS: Array<{
   placeholder: string;
 }> = [
   { key: "edrpou", label: "ЄДРПОУ", placeholder: "напр. 12345678" },
+  { key: "phone", label: "Телефон", placeholder: "напр. 0673627724" },
   { key: "tin", label: "ІПН", placeholder: "напр. 123456789012" },
   { key: "accountNumber", label: "Р/р", placeholder: "напр. UA123456789000000123456789012" },
   { key: "bankName", label: "Назва банку", placeholder: "напр. АТ КБ 'ПРИВАТБАНК'" },

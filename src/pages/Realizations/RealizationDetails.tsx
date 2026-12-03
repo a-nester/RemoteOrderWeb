@@ -1,15 +1,29 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Printer, Edit, CheckCircle, FileText, Download, MoreVertical } from "lucide-react";
+import {
+  ArrowLeft,
+  Printer,
+  Edit,
+  CheckCircle,
+  FileText,
+  Download,
+  MoreVertical,
+  Truck,
+  Save,
+  ChevronDown,
+  ChevronUp,
+  FileSpreadsheet,
+} from "lucide-react";
 import { jsPDF } from "jspdf";
 import html2canvas from "html2canvas";
 import * as XLSX from "xlsx";
 import { RealizationService } from "../../services/realization.service";
 import { OrganizationService } from "../../services/organization.service";
-import type { Realization } from "../../types/realization";
+import type { Realization, TtnPresetsResponse } from "../../types/realization";
 import type { Organization } from "../../types/organization";
 import { numberToWordsUk } from "../../utils/numberToWords";
+import { generateTtnNumber, incrementAccountingNumber } from "../../utils/officialDocHelpers";
 import { useAuthStore } from "../../store/auth.store";
 
 export default function RealizationDetails() {
@@ -25,6 +39,24 @@ export default function RealizationDetails() {
   const [stockError, setStockError] = useState<{productName: string, needed: number, missing: number} | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mobileMenuRef = useRef<HTMLDivElement | null>(null);
+
+  // Official VAT Invoice & TTN fields state
+  const [accountingNumber, setAccountingNumber] = useState("");
+  const [driverName, setDriverName] = useState("");
+  const [driverPosition, setDriverPosition] = useState("");
+  const [vehicleInfo, setVehicleInfo] = useState("");
+  const [vehicleLength, setVehicleLength] = useState("6");
+  const [vehicleWidth, setVehicleWidth] = useState("1.97");
+  const [vehicleHeight, setVehicleHeight] = useState("2.35");
+  const [transportType, setTransportType] = useState("міжміський");
+  const [showExtraTtnFields, setShowExtraTtnFields] = useState(false);
+  const [ttnPresets, setTtnPresets] = useState<TtnPresetsResponse>({
+    drivers: [],
+    vehicles: [],
+    lastAccountingNumber: null,
+  });
+  const [savingOfficialDocs, setSavingOfficialDocs] = useState(false);
+  const [officialDocsSaved, setOfficialDocsSaved] = useState(false);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -49,6 +81,7 @@ export default function RealizationDetails() {
   useEffect(() => {
     loadData();
     OrganizationService.getOrganization().then(setOrganization).catch(console.error);
+    RealizationService.getTtnPresets().then(setTtnPresets).catch(console.error);
   }, [id]);
 
   const requisitesData = realization?.organizationRequisites || organization?.requisites;
@@ -85,10 +118,104 @@ export default function RealizationDetails() {
     try {
       const data = await RealizationService.getById(id);
       setRealization(data);
+      setAccountingNumber(data.accountingNumber || "");
+      setDriverName(data.driverName || "");
+      setDriverPosition(data.driverPosition || "");
+      setVehicleInfo(data.vehicleInfo || "");
+      setVehicleLength(data.vehicleLength || "6");
+      setVehicleWidth(data.vehicleWidth || "1.97");
+      setVehicleHeight(data.vehicleHeight || "2.35");
+      setTransportType(data.transportType || "міжміський");
     } catch (error) {
       console.error("Failed to load realization", error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDriverChange = (val: string) => {
+    setDriverName(val);
+    setOfficialDocsSaved(false);
+    const matched = ttnPresets.drivers.find((d) => d.value === val);
+    if (matched && matched.position) {
+      setDriverPosition(matched.position);
+    }
+  };
+
+  const handleVehicleChange = (val: string) => {
+    setVehicleInfo(val);
+    setOfficialDocsSaved(false);
+    const matched = ttnPresets.vehicles.find((v) => v.value === val);
+    if (matched) {
+      if (matched.length) setVehicleLength(matched.length);
+      if (matched.width) setVehicleWidth(matched.width);
+      if (matched.height) setVehicleHeight(matched.height);
+      if (matched.transportType) setTransportType(matched.transportType);
+    }
+  };
+
+  const handleSaveOfficialDocs = async (): Promise<boolean> => {
+    if (!id) return false;
+    setSavingOfficialDocs(true);
+    setOfficialDocsSaved(false);
+    try {
+      const updated = await RealizationService.saveOfficialDocs(id, {
+        accountingNumber,
+        driverName,
+        driverPosition,
+        vehicleInfo,
+        vehicleLength,
+        vehicleWidth,
+        vehicleHeight,
+        transportType,
+      });
+      setRealization((prev) => (prev ? { ...prev, ...updated } : prev));
+      setOfficialDocsSaved(true);
+      RealizationService.getTtnPresets().then(setTtnPresets).catch(console.error);
+      return true;
+    } catch (error) {
+      console.error("Failed to save official docs metadata", error);
+      alert("Не вдалося зберегти дані для офіційної накладної / ТТН");
+      return false;
+    } finally {
+      setSavingOfficialDocs(false);
+    }
+  };
+
+  const handleOpenOfficialPrint = async (mode: "official" | "ttn") => {
+    if (!id) return;
+    const targetUrl =
+      mode === "official"
+        ? `/realizations/${id}/print-official`
+        : `/realizations/${id}/print-ttn`;
+
+    const hasUnsavedChanges =
+      (accountingNumber.trim() || "") !== (realization?.accountingNumber || "") ||
+      (driverName.trim() || "") !== (realization?.driverName || "") ||
+      (driverPosition.trim() || "") !== (realization?.driverPosition || "") ||
+      (vehicleInfo.trim() || "") !== (realization?.vehicleInfo || "") ||
+      (vehicleLength.trim() || "6") !== (realization?.vehicleLength || "6") ||
+      (vehicleWidth.trim() || "1.97") !== (realization?.vehicleWidth || "1.97") ||
+      (vehicleHeight.trim() || "2.35") !== (realization?.vehicleHeight || "2.35") ||
+      (transportType.trim() || "міжміський") !== (realization?.transportType || "міжміський");
+
+    if (!hasUnsavedChanges) {
+      const opened = window.open(targetUrl, "_blank");
+      if (!opened) navigate(targetUrl);
+      return;
+    }
+
+    // Open blank window synchronously inside user gesture so mobile Safari doesn't block popup
+    const printWin = window.open("", "_blank");
+    const ok = await handleSaveOfficialDocs();
+    if (!ok) {
+      printWin?.close();
+      return;
+    }
+    if (printWin) {
+      printWin.location.href = targetUrl;
+    } else {
+      navigate(targetUrl);
     }
   };
 
@@ -256,6 +383,14 @@ export default function RealizationDetails() {
     );
 
   const isPosted = realization.status === "POSTED";
+  const isVatClient =
+    (realization.salesType || "").trim().toLowerCase() === "з пдв" ||
+    (realization.counterpartyDefaultSalesType || "").trim().toLowerCase() === "з пдв";
+  const previewTtnNumber = generateTtnNumber(
+    realization.date,
+    accountingNumber || realization.accountingNumber,
+    realization.number
+  );
 
   return (
     <>
@@ -413,6 +548,254 @@ export default function RealizationDetails() {
           </div>
         </div>
       </div>
+
+      {/* Official VAT Invoice & TTN Panel (only for clients with "з ПДВ") */}
+      {isVatClient && (
+        <div className="mb-6 p-4 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-950/30 print:hidden space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-sm font-semibold text-indigo-900 dark:text-indigo-200">
+                Офіційні документи (з ПДВ)
+              </span>
+              <span className="text-xs px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 font-mono">
+                ТТН № {previewTtnNumber}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleOpenOfficialPrint("official")}
+                disabled={savingOfficialDocs}
+                className="flex flex-1 sm:flex-none items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-md transition-colors whitespace-nowrap disabled:opacity-50"
+              >
+                <FileSpreadsheet size={16} className="shrink-0" />
+                Друк Оф.накладної
+              </button>
+              <button
+                type="button"
+                onClick={() => handleOpenOfficialPrint("ttn")}
+                disabled={savingOfficialDocs}
+                className="flex flex-1 sm:flex-none items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-md transition-colors whitespace-nowrap disabled:opacity-50"
+              >
+                <Truck size={16} className="shrink-0" />
+                Друк ТТН
+              </button>
+            </div>
+          </div>
+
+          {/* 3 Main Inputs: Accounting Number, Driver, Vehicle */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs font-medium text-gray-700 dark:text-gray-300">
+                  Номер з бухгалтерії (РН-XXXXXXX)
+                </label>
+                {ttnPresets.lastAccountingNumber && !accountingNumber && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAccountingNumber(incrementAccountingNumber(ttnPresets.lastAccountingNumber));
+                      setOfficialDocsSaved(false);
+                    }}
+                    className="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline font-mono"
+                    title={`Попередній: ${ttnPresets.lastAccountingNumber}`}
+                  >
+                    +1 ({incrementAccountingNumber(ttnPresets.lastAccountingNumber)})
+                  </button>
+                )}
+              </div>
+              <input
+                type="text"
+                value={accountingNumber}
+                onChange={(e) => {
+                  setAccountingNumber(e.target.value);
+                  setOfficialDocsSaved(false);
+                }}
+                placeholder="РН-0001834"
+                className="w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-1.5 text-base md:text-sm font-mono text-gray-900 dark:text-white focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                ПІБ водія
+              </label>
+              <input
+                type="text"
+                list="ttn-driver-presets"
+                value={driverName}
+                onChange={(e) => handleDriverChange(e.target.value)}
+                placeholder="Гузікевич С. І."
+                className="w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-1.5 text-base md:text-sm text-gray-900 dark:text-white focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              />
+              <datalist id="ttn-driver-presets">
+                {ttnPresets.drivers.map((d) => (
+                  <option key={d.value} value={d.value} />
+                ))}
+              </datalist>
+              {!driverName && ttnPresets.drivers.length > 0 && (
+                <div className="flex flex-wrap gap-1 mt-1">
+                  {ttnPresets.drivers.slice(0, 3).map((d) => (
+                    <button
+                      key={d.value}
+                      type="button"
+                      onClick={() => handleDriverChange(d.value)}
+                      className="text-[11px] px-2 py-0.5 rounded bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:border-indigo-400"
+                    >
+                      {d.value}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                Марка / номер авто
+              </label>
+              <input
+                type="text"
+                list="ttn-vehicle-presets"
+                value={vehicleInfo}
+                onChange={(e) => handleVehicleChange(e.target.value)}
+                placeholder="MERCEDES-BENZ ATEGO, ВК8085ІН"
+                className="w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-1.5 text-base md:text-sm text-gray-900 dark:text-white focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              />
+              <datalist id="ttn-vehicle-presets">
+                {ttnPresets.vehicles.map((v) => (
+                  <option key={v.value} value={v.value} />
+                ))}
+              </datalist>
+              {!vehicleInfo && ttnPresets.vehicles.length > 0 && (
+                <div className="flex flex-wrap gap-1 mt-1">
+                  {ttnPresets.vehicles.slice(0, 3).map((v) => (
+                    <button
+                      key={v.value}
+                      type="button"
+                      onClick={() => handleVehicleChange(v.value)}
+                      className="text-[11px] px-2 py-0.5 rounded bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:border-indigo-400"
+                    >
+                      {v.value}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Collapsible Extra TTN Parameters + Save Button */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => setShowExtraTtnFields((prev) => !prev)}
+              className="inline-flex items-center gap-1 text-xs text-indigo-700 dark:text-indigo-300 hover:underline self-start"
+            >
+              {showExtraTtnFields ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              Параметри ТТН (посада водія, габарити авто, вид перевезень)
+            </button>
+
+            <div className="flex items-center gap-2 self-end sm:self-auto">
+              {officialDocsSaved && (
+                <span className="text-xs text-green-600 dark:text-green-400 font-medium">
+                  Збережено
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={handleSaveOfficialDocs}
+                disabled={savingOfficialDocs}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white dark:bg-gray-800 border border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/40 rounded-md transition-colors disabled:opacity-50"
+              >
+                <Save size={14} />
+                {savingOfficialDocs ? "Збереження..." : "Зберегти дані"}
+              </button>
+            </div>
+          </div>
+
+          {showExtraTtnFields && (
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-2.5 pt-2 border-t border-indigo-200/70 dark:border-indigo-800/70">
+              <div className="col-span-2">
+                <label className="block text-[11px] font-medium text-gray-600 dark:text-gray-400 mb-1">
+                  Посада водія/експедитора (необов'язково)
+                </label>
+                <input
+                  type="text"
+                  value={driverPosition}
+                  onChange={(e) => {
+                    setDriverPosition(e.target.value);
+                    setOfficialDocsSaved(false);
+                  }}
+                  placeholder="водій / експедитор"
+                  className="w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2.5 py-1 text-sm text-gray-900 dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-gray-600 dark:text-gray-400 mb-1">
+                  Вид перевезень
+                </label>
+                <input
+                  type="text"
+                  value={transportType}
+                  onChange={(e) => {
+                    setTransportType(e.target.value);
+                    setOfficialDocsSaved(false);
+                  }}
+                  placeholder="міжміський"
+                  className="w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2.5 py-1 text-sm text-gray-900 dark:text-white"
+                />
+              </div>
+              <div className="col-span-2 grid grid-cols-3 gap-1.5">
+                <div>
+                  <label className="block text-[11px] font-medium text-gray-600 dark:text-gray-400 mb-1">
+                    Довжина, м
+                  </label>
+                  <input
+                    type="text"
+                    value={vehicleLength}
+                    onChange={(e) => {
+                      setVehicleLength(e.target.value);
+                      setOfficialDocsSaved(false);
+                    }}
+                    placeholder="6"
+                    className="w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2 py-1 text-sm text-gray-900 dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-gray-600 dark:text-gray-400 mb-1">
+                    Ширина, м
+                  </label>
+                  <input
+                    type="text"
+                    value={vehicleWidth}
+                    onChange={(e) => {
+                      setVehicleWidth(e.target.value);
+                      setOfficialDocsSaved(false);
+                    }}
+                    placeholder="1.97"
+                    className="w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2 py-1 text-sm text-gray-900 dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-gray-600 dark:text-gray-400 mb-1">
+                    Висота, м
+                  </label>
+                  <input
+                    type="text"
+                    value={vehicleHeight}
+                    onChange={(e) => {
+                      setVehicleHeight(e.target.value);
+                      setOfficialDocsSaved(false);
+                    }}
+                    placeholder="2.35"
+                    className="w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2 py-1 text-sm text-gray-900 dark:text-white"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Content */}
       <div>

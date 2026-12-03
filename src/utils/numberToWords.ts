@@ -99,7 +99,8 @@ export function numberToWordsUk(number: number): string {
     else result += 'гривень ';
 
     // Kopeks
-    result += `${fractionalPart} `;
+    const kopStr = String(fractionalPart).padStart(2, '0');
+    result += `${kopStr} `;
     const krem = fractionalPart % 100;
     if (krem % 10 === 1 && krem !== 11) result += 'копійка';
     else if (krem % 10 >= 2 && krem % 10 <= 4 && (krem < 10 || krem > 20)) result += 'копійки';
@@ -110,5 +111,68 @@ export function numberToWordsUk(number: number): string {
         result = result.charAt(0).toUpperCase() + result.slice(1);
     }
 
-    return result.trim();
+    return result.replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Converts a non-negative integer to Ukrainian words in lowercase (e.g. 89 -> "вісімдесят дев'ять").
+ * Used for TTN "кількість місць (словами)".
+ */
+export function integerToWordsUk(n: number): string {
+    const numVal = Math.round(Number(n) || 0);
+    if (numVal <= 0) return 'нуль';
+
+    const unitsMasc = ['', 'один', 'два', 'три', 'чотири', "п'ять", 'шість', 'сім', 'вісім', "дев'ять"];
+    const unitsFem = ['', 'одна', 'дві', 'три', 'чотири', "п'ять", 'шість', 'сім', 'вісім', "дев'ять"];
+    const teens = [
+        'десять', 'одинадцять', 'дванадцять', 'тринадцять', 'чотирнадцять',
+        "п'ятнадцять", 'шістнадцять', 'сімнадцять', 'вісімнадцять', "дев'ятнадцять",
+    ];
+    const tens = ['', '', 'двадцять', 'тридцять', 'сорок', "п'ятдесят", 'шістдесят', 'сімдесят', 'вісімдесят', "дев'яносто"];
+    const hundreds = ['', 'сто', 'двісті', 'триста', 'чотириста', "п'ятсот", 'шістсот', 'сімсот', 'вісімсот', "дев'ятсот"];
+
+    const partToWords = (v: number, fem: boolean): string => {
+        const parts: string[] = [];
+        const h = Math.floor(v / 100);
+        if (h > 0) parts.push(hundreds[h]);
+        const rem = v % 100;
+        if (rem >= 10 && rem < 20) {
+            parts.push(teens[rem - 10]);
+        } else {
+            const t = Math.floor(rem / 10);
+            const u = rem % 10;
+            if (t > 0) parts.push(tens[t]);
+            if (u > 0) parts.push(fem ? unitsFem[u] : unitsMasc[u]);
+        }
+        return parts.join(' ');
+    };
+
+    const chunks: string[] = [];
+    let rem = numVal;
+
+    const millions = Math.floor(rem / 1000000);
+    rem %= 1000000;
+    if (millions > 0) {
+        chunks.push(partToWords(millions, false));
+        const r = millions % 100;
+        if (r % 10 === 1 && r !== 11) chunks.push('мільйон');
+        else if (r % 10 >= 2 && r % 10 <= 4 && (r < 10 || r > 20)) chunks.push('мільйони');
+        else chunks.push('мільйонів');
+    }
+
+    const thousands = Math.floor(rem / 1000);
+    rem %= 1000;
+    if (thousands > 0) {
+        chunks.push(partToWords(thousands, true));
+        const r = thousands % 100;
+        if (r % 10 === 1 && r !== 11) chunks.push('тисяча');
+        else if (r % 10 >= 2 && r % 10 <= 4 && (r < 10 || r > 20)) chunks.push('тисячі');
+        else chunks.push('тисяч');
+    }
+
+    if (rem > 0) {
+        chunks.push(partToWords(rem, false));
+    }
+
+    return chunks.join(' ').replace(/\s+/g, ' ').trim();
 }

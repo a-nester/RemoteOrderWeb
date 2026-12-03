@@ -1,6 +1,7 @@
 
 export interface OrganizationRequisites {
     edrpou?: string;
+    phone?: string;
     tin?: string;
     accountNumber?: string;
     bankName?: string;
@@ -9,6 +10,7 @@ export interface OrganizationRequisites {
     placeOfIssue?: string;
     printedFields?: {
         edrpou?: boolean;
+        phone?: boolean;
         tin?: boolean;
         accountNumber?: boolean;
         bankName?: boolean;
