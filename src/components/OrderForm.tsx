@@ -32,7 +32,6 @@ import { ClientPriceDocumentsService } from "../services/clientPriceDocuments.se
 import type { ActiveClientDiscount } from "../types/clientPriceDocument";
 import { getEffectiveProductPrice } from "../utils/price.utils";
 
-
 interface OrderFormProps {
   initialData?: Order;
   onSubmit: (data: any, action?: "save" | "saveAndPost") => Promise<void>;
@@ -54,7 +53,8 @@ export default function OrderForm({
   const { t } = useTranslation();
 
   const [loading, setLoading] = useState(true);
-  const needsWarehouse = isRealization || title.toLowerCase().includes("повернення");
+  const needsWarehouse =
+    isRealization || title.toLowerCase().includes("повернення");
 
   // Data
   const backUrl = useMemo(() => {
@@ -102,7 +102,9 @@ export default function OrderForm({
   // Combobox State
   const [isClientDropdownOpen, setIsClientDropdownOpen] = useState(false);
   const [clientSearchTerm, setClientSearchTerm] = useState("");
-  const [activeDiscounts, setActiveDiscounts] = useState<Record<string, ActiveClientDiscount>>({});
+  const [activeDiscounts, setActiveDiscounts] = useState<
+    Record<string, ActiveClientDiscount>
+  >({});
 
   // Fetch active discounts whenever counterparty changes
   useEffect(() => {
@@ -196,12 +198,14 @@ export default function OrderForm({
   const loadData = async () => {
     setLoading(true);
     try {
-      const [cpData, productsData, priceTypesData, orgData] = await Promise.all([
-        CounterpartyService.getAll(),
-        ProductsService.fetchProducts(),
-        PriceTypesService.fetchPriceTypes(),
-        OrganizationService.getOrganization().catch(() => null),
-      ]);
+      const [cpData, productsData, priceTypesData, orgData] = await Promise.all(
+        [
+          CounterpartyService.getAll(),
+          ProductsService.fetchProducts(),
+          PriceTypesService.fetchPriceTypes(),
+          OrganizationService.getOrganization().catch(() => null),
+        ],
+      );
       setCounterparties(cpData);
       setProducts(productsData.products.filter((p) => !p.isDeleted));
       setPriceTypes(priceTypesData.filter((pt) => !pt.isDeleted));
@@ -229,11 +233,7 @@ export default function OrderForm({
 
   // Auto-set warehouse when counterparty changes, for Realizations
   useEffect(() => {
-    if (
-      selectedCounterparty?.warehouseId &&
-      !warehouseId &&
-      needsWarehouse
-    ) {
+    if (selectedCounterparty?.warehouseId && !warehouseId && needsWarehouse) {
       setWarehouseId(selectedCounterparty.warehouseId);
     }
   }, [selectedCounterparty, needsWarehouse, warehouseId, initialData]);
@@ -302,31 +302,38 @@ export default function OrderForm({
   const handleImportBuyerReturns = (imported: BuyerReturnItem[]) => {
     setItems((prev) => {
       const next = [...prev];
-      
+
       // Determine "enter price" slug if it's a supplier return
       let enterPriceSlug = priceSlug;
       if (isSupplierReturn) {
-        const enterType = priceTypes.find(pt => 
-          pt.name.toLowerCase().includes("прихідн") || 
-          pt.slug.toLowerCase().includes("enter") || 
-          pt.name.toLowerCase().includes("закупів")
+        const enterType = priceTypes.find(
+          (pt) =>
+            pt.name.toLowerCase().includes("прихідн") ||
+            pt.slug.toLowerCase().includes("enter") ||
+            pt.name.toLowerCase().includes("закупів"),
         );
         if (enterType) enterPriceSlug = enterType.slug;
       }
 
-      imported.forEach(impItem => {
-        const prod = products.find(p => p.id === impItem.productId);
-        const existingIndex = next.findIndex(i => i.productId === impItem.productId);
-        
+      imported.forEach((impItem) => {
+        const prod = products.find((p) => p.id === impItem.productId);
+        const existingIndex = next.findIndex(
+          (i) => i.productId === impItem.productId,
+        );
+
         let itemPrice = Number(impItem.price) || 0;
-        
-        if (isSupplierReturn && prod?.prices && prod.prices[enterPriceSlug] !== undefined) {
-           itemPrice = Number(prod.prices[enterPriceSlug]) || 0;
+
+        if (
+          isSupplierReturn &&
+          prod?.prices &&
+          prod.prices[enterPriceSlug] !== undefined
+        ) {
+          itemPrice = Number(prod.prices[enterPriceSlug]) || 0;
         }
 
         const safeQuantity = Number(impItem.quantity) || 0;
         const safePrice = itemPrice;
-        
+
         if (existingIndex >= 0) {
           const item = next[existingIndex];
           const newQty = item.quantity + safeQuantity;
@@ -345,7 +352,7 @@ export default function OrderForm({
             quantity: safeQuantity,
             price: safePrice,
             total: safeQuantity * safePrice,
-            isPriceMissing: safePrice <= 0
+            isPriceMissing: safePrice <= 0,
           });
         }
       });
@@ -357,7 +364,7 @@ export default function OrderForm({
     product: Product,
     quantity: number,
     price: number,
-    isPriceMissing?: boolean
+    isPriceMissing?: boolean,
   ) => {
     setItems((prev) => {
       const existingItemIndex = prev.findIndex(
@@ -426,11 +433,11 @@ export default function OrderForm({
     if (!newClientId) return;
 
     const client = counterparties.find((c) => c.id === newClientId);
-    
+
     if (client && client.defaultSalesType) {
       setSalesType(client.defaultSalesType);
     }
-    
+
     const pt = priceTypes.find(
       (p) => String(p.id) === String(client?.priceTypeId),
     );
@@ -438,7 +445,8 @@ export default function OrderForm({
 
     let newDiscountsMap: Record<string, ActiveClientDiscount> = {};
     try {
-      const discounts = await ClientPriceDocumentsService.fetchActiveDiscounts(newClientId);
+      const discounts =
+        await ClientPriceDocumentsService.fetchActiveDiscounts(newClientId);
       (discounts || []).forEach((d) => {
         if (d.productId && typeof d.discountPercent === "number") {
           const pIdStr = String(d.productId);
@@ -464,7 +472,7 @@ export default function OrderForm({
         const { price: newPrice, isPriceMissing } = getEffectiveProductPrice(
           product,
           newSlug,
-          newDiscountsMap
+          newDiscountsMap,
         );
 
         console.log(
@@ -504,7 +512,7 @@ export default function OrderForm({
         const { price: newPrice, isPriceMissing } = getEffectiveProductPrice(
           product,
           priceSlug,
-          activeDiscounts
+          activeDiscounts,
         );
 
         return {
@@ -539,9 +547,14 @@ export default function OrderForm({
     }
 
     if (action === "saveAndPost") {
-      const hasMissingPrices = items.some(item => item.isPriceMissing);
+      const hasMissingPrices = items.some((item) => item.isPriceMissing);
       if (hasMissingPrices) {
-        alert(t("order.errorMissingPrices", "Неможливо провести накладну: є товари без встановленої ціни для даного клієнта! Прочерк (-) у колонці Ціни означає відсутність ціни. Впишіть ціну замість прочерку вручну перед проведенням або відредагуйте картку товару."));
+        alert(
+          t(
+            "order.errorMissingPrices",
+            "Неможливо провести накладну: є товари без встановленої ціни для даного клієнта! Прочерк (-) у колонці Ціни означає відсутність ціни. Впишіть ціну замість прочерку вручну перед проведенням або відредагуйте картку товару.",
+          ),
+        );
         return;
       }
     }
@@ -671,12 +684,11 @@ export default function OrderForm({
                         className="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-400"
                         size={16}
                       />
-                      <SearchInput
+                      <input
                         type="text"
                         autoFocus
                         value={clientSearchTerm}
                         onChange={(e) => setClientSearchTerm(e.target.value)}
-                        onClear={() => setClientSearchTerm("")}
                         placeholder="Пошук клієнта..."
                         className="w-full pl-8 pr-3 py-1.5 text-sm rounded bg-gray-100 dark:bg-gray-900 border-none focus:ring-2 focus:ring-blue-500 dark:text-white dark:placeholder-gray-500"
                       />
@@ -799,10 +811,15 @@ export default function OrderForm({
                   type="button"
                   onClick={() => setIsImportModalOpen(true)}
                   className="flex items-center px-3 py-1.5 bg-green-100 text-green-700 rounded-md hover:bg-green-200 dark:bg-green-900/30 dark:text-green-400 dark:hover:bg-green-900/50"
-                  title={t("action.importBuyerReturns", "Імпорт з повернень покупців")}
+                  title={t(
+                    "action.importBuyerReturns",
+                    "Імпорт з повернень покупців",
+                  )}
                 >
                   <FileDown size={16} className="mr-1" />
-                  <span className="hidden sm:inline">{t("action.import", "Імпортувати")}</span>
+                  <span className="hidden sm:inline">
+                    {t("action.import", "Імпортувати")}
+                  </span>
                 </button>
               )}
               <button
@@ -866,10 +883,13 @@ export default function OrderForm({
         onSelect={handleAddProduct}
         priceSlug={priceSlug}
         stockBalances={stockBalances}
-        addedItemsMap={items.reduce((acc, item) => {
-          acc[item.productId] = (acc[item.productId] || 0) + item.quantity;
-          return acc;
-        }, {} as Record<string, number>)}
+        addedItemsMap={items.reduce(
+          (acc, item) => {
+            acc[item.productId] = (acc[item.productId] || 0) + item.quantity;
+            return acc;
+          },
+          {} as Record<string, number>,
+        )}
         allowedCategories={organization?.categories}
         activeDiscounts={activeDiscounts}
       />
@@ -878,26 +898,22 @@ export default function OrderForm({
         isOpen={selectedProductForQty !== null}
         onClose={() => setSelectedProductForQty(null)}
         product={selectedProductForQty}
-        price={
-          (() => {
-            if (!selectedProductForQty) return 0;
-            return getEffectiveProductPrice(
-              selectedProductForQty,
-              priceSlug,
-              activeDiscounts
-            ).price;
-          })()
-        }
-        isPriceMissing={
-          (() => {
-            if (!selectedProductForQty) return false;
-            return getEffectiveProductPrice(
-              selectedProductForQty,
-              priceSlug,
-              activeDiscounts
-            ).isPriceMissing;
-          })()
-        }
+        price={(() => {
+          if (!selectedProductForQty) return 0;
+          return getEffectiveProductPrice(
+            selectedProductForQty,
+            priceSlug,
+            activeDiscounts,
+          ).price;
+        })()}
+        isPriceMissing={(() => {
+          if (!selectedProductForQty) return false;
+          return getEffectiveProductPrice(
+            selectedProductForQty,
+            priceSlug,
+            activeDiscounts,
+          ).isPriceMissing;
+        })()}
         stockBalance={(() => {
           if (!selectedProductForQty) return null;
           const found = stockBalances.find(
