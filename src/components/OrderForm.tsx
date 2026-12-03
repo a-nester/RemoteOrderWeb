@@ -684,11 +684,12 @@ export default function OrderForm({
                         className="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-400"
                         size={16}
                       />
-                      <input
+                      <SearchInput
                         type="text"
                         autoFocus
                         value={clientSearchTerm}
                         onChange={(e) => setClientSearchTerm(e.target.value)}
+                        onClear={() => setClientSearchTerm("")}
                         placeholder="Пошук клієнта..."
                         className="w-full pl-8 pr-3 py-1.5 text-sm rounded bg-gray-100 dark:bg-gray-900 border-none focus:ring-2 focus:ring-blue-500 dark:text-white dark:placeholder-gray-500"
                       />

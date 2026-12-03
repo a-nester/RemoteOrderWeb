@@ -31,6 +31,7 @@ export interface RouteSheetItem {
     counterpartyName?: string;
     counterpartyAddress?: string;
     counterpartyPhone?: string;
+    counterpartyDefaultSalesType?: string;
     counterpartyGroupId?: string;
     counterpartyGroupName?: string;
     previousDebt?: number;

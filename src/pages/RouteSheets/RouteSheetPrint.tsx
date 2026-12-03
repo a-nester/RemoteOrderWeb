@@ -74,6 +74,15 @@ export default function RouteSheetPrint() {
         return groupedItems.flatMap(group => group.items);
     }, [groupedItems]);
 
+    // Exclude invoices of clients whose default sales type is "з ПДВ" (separate VAT invoices are printed for them)
+    const printableInvoiceItems = useMemo(() => {
+        return orderedItems.filter(
+            item => (item.counterpartyDefaultSalesType || '').trim().toLowerCase() !== 'з пдв'
+        );
+    }, [orderedItems]);
+
+    const excludedVatCount = orderedItems.length - printableInvoiceItems.length;
+
     // Helper to get realization weight
     const getItemWeight = (item: RouteSheetItem): number => {
         if (item.realizationWeight !== undefined) {
@@ -133,8 +142,9 @@ export default function RouteSheetPrint() {
                     <ArrowLeft className="mr-2 h-4 w-4" />
                     Назад
                 </button>
-                <div className="text-sm font-semibold text-gray-800 dark:text-gray-100">
-                    Маршрутний лист № {routeSheet.number} (з накладними по 2 екземпляри)
+                <div className="text-sm font-semibold text-gray-800 dark:text-gray-100 text-center">
+                    Маршрутний лист № {routeSheet.number} (накладних до друку: {printableInvoiceItems.length} × 2 екз.
+                    {excludedVatCount > 0 ? `, без «з ПДВ»: ${excludedVatCount} проп.` : ''})
                 </div>
                 <button
                     onClick={() => window.print()}
@@ -148,9 +158,9 @@ export default function RouteSheetPrint() {
             {/* Print Container */}
             <div className="p-4 sm:p-8 max-w-5xl mx-auto print:p-0 print:m-0 print:max-w-none">
                 {/* ======================================================== */}
-                {/* 1. По два екземпляра накладних кожного клієнта (перші в черзі друку) */}
+                {/* 1. По два екземпляра накладних кожного клієнта (крім клієнтів "з ПДВ") */}
                 {/* ======================================================== */}
-                {orderedItems.map((item, idx) => {
+                {printableInvoiceItems.map((item, idx) => {
                     const printData = {
                         id: item.realizationId,
                         number: item.realizationNumber || String(idx + 1),
