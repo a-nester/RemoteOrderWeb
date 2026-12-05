@@ -170,13 +170,13 @@ export default function OfficialInvoicePrint() {
                                 Одержувач
                             </td>
                             <td className="align-top">
-                                {realization.counterpartyName}
+                                {realization.counterpartyOfficialName?.trim() || realization.counterpartyName}
                             </td>
                         </tr>
                         <tr>
                             <td></td>
                             <td className="align-top pb-0.5">
-                                тел. {realization.counterpartyPhone || ''}
+                                {realization.counterpartySubdivision?.trim() || '\u00A0'}
                             </td>
                         </tr>
                         <tr>
@@ -262,7 +262,7 @@ export default function OfficialInvoicePrint() {
                                         {idx + 1}
                                     </td>
                                     <td className="border border-black px-1.5 py-0.5 text-left align-top">
-                                        {item.productName || item.productId}
+                                        {item.officialName?.trim() || ''}
                                     </td>
                                     <td className="border border-black px-1 py-0.5 text-center align-top">
                                         {item.unit || 'шт'}

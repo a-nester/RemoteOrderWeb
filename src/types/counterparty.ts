@@ -9,6 +9,8 @@ export interface CounterpartyGroup {
 export interface Counterparty {
     id: string;
     name: string;
+    officialName?: string;
+    subdivision?: string;
     address?: string;
     phone?: string;
     contactPerson?: string;

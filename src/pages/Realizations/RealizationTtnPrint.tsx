@@ -98,8 +98,11 @@ export default function RealizationTtnPrint() {
     const ttnNumber = generateTtnNumber(realization.date, realization.accountingNumber, realization.number);
     const accompanyingDoc = `Видаткова накладна № ${officialNumber} від ${formatShortDateUk(realization.date)}р.`;
 
+    const officialCounterpartyName =
+        realization.counterpartyOfficialName?.trim() || realization.counterpartyName || '';
+
     const counterpartyLine = [
-        realization.counterpartyName || '',
+        officialCounterpartyName,
         realization.counterpartyEdrpou?.trim() || '',
     ].filter(Boolean).join(' ');
 
@@ -484,7 +487,7 @@ export default function RealizationTtnPrint() {
                                         {idx + 1}
                                     </td>
                                     <td className="border border-black px-1 py-0.5 text-left align-middle">
-                                        {item.productName || item.productId}
+                                        {item.officialName?.trim() || ''}
                                     </td>
                                     <td className="border border-black px-0.5 py-0.5 text-center align-middle"></td>
                                     <td className="border border-black px-0.5 py-0.5 text-center align-middle"></td>
@@ -552,7 +555,7 @@ export default function RealizationTtnPrint() {
                     <div className="col-span-6">
                         <div className="mb-2 text-right">Прийняв (відповідальна особа вантажоодержувача)</div>
                         <div className="border-b border-black font-bold px-1 min-h-[15px] w-4/5 ml-auto">
-                            {realization.counterpartyName || '\u00A0'}
+                            {officialCounterpartyName || '\u00A0'}
                         </div>
                         <div className="text-center w-4/5 ml-auto text-gray-800" style={{ fontSize: '6.5pt' }}>
                             (прізвище (за наявності), власне ім'я та по батькові (за наявності), посада, підпис)

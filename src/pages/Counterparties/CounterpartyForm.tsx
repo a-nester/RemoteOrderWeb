@@ -24,6 +24,8 @@ export default function CounterpartyForm({
 }: Props) {
   const [formData, setFormData] = useState<Partial<Counterparty>>({
     name: "",
+    officialName: "",
+    subdivision: "",
     address: "",
     phone: "",
     contactPerson: "",
@@ -147,6 +149,38 @@ export default function CounterpartyForm({
                   className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                 />
               </div>
+              {formData.defaultSalesType === "з ПДВ" && (
+                <>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Назва для Оф.накладної
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.officialName || ""}
+                      onChange={(e) =>
+                        setFormData({ ...formData, officialName: e.target.value })
+                      }
+                      placeholder='напр. ТОВ "ТОР-ЗАХІД"'
+                      className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Підрозділ
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.subdivision || ""}
+                      onChange={(e) =>
+                        setFormData({ ...formData, subdivision: e.target.value })
+                      }
+                      placeholder="напр. Магазин №1"
+                      className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                    />
+                  </div>
+                </>
+              )}
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                   Адреса

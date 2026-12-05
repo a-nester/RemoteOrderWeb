@@ -13,6 +13,7 @@ export default function ProductForm() {
   const isEditMode = Boolean(id);
   const [formData, setFormData] = useState({
     name: '',
+    officialName: '',
     category: '',
     price: '',
     unit: 'шт', // default unit
@@ -35,6 +36,7 @@ export default function ProductForm() {
       if (product) {
         setFormData({
           name: product.name,
+          officialName: product.officialName || '',
           category: product.category,
           price: product.prices?.standard?.toString() || '0',
           unit: product.unit,
@@ -102,6 +104,7 @@ export default function ProductForm() {
         await updateProduct({
           ...productToUpdate,
           name: formData.name,
+          officialName: formData.officialName.trim() || null,
           category: formData.category,
           prices: updatedPrices,
           unit: formData.unit,
@@ -116,6 +119,7 @@ export default function ProductForm() {
         
         await addProduct({
           name: formData.name,
+          officialName: formData.officialName.trim() || null,
           category: formData.category,
           prices,
           unit: formData.unit,
@@ -159,6 +163,20 @@ export default function ProductForm() {
                 required
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="officialName" className="block text-sm font-medium text-gray-700">
+                Офіційна назва
+              </label>
+              <input
+                type="text"
+                id="officialName"
+                value={formData.officialName}
+                onChange={(e) => setFormData({ ...formData, officialName: e.target.value })}
+                placeholder="Назва для офіційної накладної з ПДВ та ТТН"
                 className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
               />
             </div>

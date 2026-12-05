@@ -83,6 +83,7 @@ export const ProductsService = {
                 return {
                     id: item.id,
                     name: item.name,
+                    officialName: item.officialName || null,
                     prices: finalPrices,
                     unit: item.unit,
                     category: item.category,
@@ -112,6 +113,7 @@ export const ProductsService = {
     async createProduct(product: Omit<Product, "id" | "createdAt" | "updatedAt">, imageFile?: File): Promise<void> {
         const formData = new FormData();
         formData.append("name", product.name);
+        formData.append("officialName", product.officialName || "");
         formData.append("prices", JSON.stringify(product.prices));
         formData.append("unit", product.unit);
         formData.append("category", product.category);
@@ -139,6 +141,7 @@ export const ProductsService = {
     async updateProduct(product: Product, imageFile?: File): Promise<void> {
         const formData = new FormData();
         formData.append("name", product.name);
+        formData.append("officialName", product.officialName || "");
         formData.append("prices", JSON.stringify(product.prices));
         formData.append("unit", product.unit);
         formData.append("category", product.category);

@@ -13,6 +13,7 @@ export interface RealizationItem {
     realizationId?: string;
     productId: string;
     productName?: string; // Enriched
+    officialName?: string | null; // Official VAT name from Product
     unit?: string;
     category?: string;
     weight?: number;
@@ -82,6 +83,8 @@ export interface Realization {
 
     // Enriched
     counterpartyName?: string;
+    counterpartyOfficialName?: string | null;
+    counterpartySubdivision?: string | null;
     counterpartyAddress?: string;
     counterpartyPhone?: string;
     counterpartyEdrpou?: string;
