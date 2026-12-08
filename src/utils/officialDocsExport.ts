@@ -413,33 +413,9 @@ function buildOfficialInvoiceHtml(realization: Realization, data: ComputedOffici
 </html>`;
 }
 
-function buildTtnHtml(realization: Realization, data: ComputedOfficialData): string {
+function buildTtnPage1Html(data: ComputedOfficialData): string {
     const entityHint =
         "(повне найменування (прізвище (за наявності), власне ім'я та по батькові (за наявності), унікальний номер запису в Єдиному державному демографічному реєстрі (за наявності), код платника податків згідно з Єдиним державним реєстром підприємств та організацій України (ЄДРПОУ) або податковий номер / серія та номер паспорта)";
-
-    const cargoRowsHtml = (realization.items || [])
-        .map((item, idx) => {
-            const priceNoVat = Number(item.price || 0) / 1.2;
-            const totalItemWithVat = Number(item.total || 0);
-            const productOfficialName = item.officialName?.trim() || '';
-            return `
-                <tr>
-                    <td class="cell center">${idx + 1}</td>
-                    <td class="cell left">${escapeHtml(productOfficialName)}</td>
-                    <td class="cell center"></td>
-                    <td class="cell center"></td>
-                    <td class="cell center nowrap">${escapeHtml(getTemperatureRegime(item))}</td>
-                    <td class="cell center">${escapeHtml(item.unit || 'шт')}</td>
-                    <td class="cell right nowrap">${escapeHtml(formatTtnQuantity(item.quantity))}</td>
-                    <td class="cell right nowrap">${escapeHtml(formatCommaNumber(priceNoVat, 2))}</td>
-                    <td class="cell right nowrap">${escapeHtml(formatCommaNumber(totalItemWithVat, 2))}</td>
-                    <td class="cell left">ящ.</td>
-                    <td class="cell left">${escapeHtml(data.accompanyingDoc)}</td>
-                    <td class="cell right">0</td>
-                </tr>
-            `;
-        })
-        .join('');
 
     return `<!DOCTYPE html>
 <html lang="uk">
@@ -453,27 +429,27 @@ function buildTtnHtml(realization: Realization, data: ComputedOfficialData): str
     background: #ffffff;
     color: #000000;
     font-family: Arial, Helvetica, sans-serif;
-    font-size: 11px;
-    line-height: 1.18;
+    font-size: 12.5px;
+    line-height: 1.28;
     width: 1123px;
   }
   .page {
     width: 1123px;
-    padding: 20px 26px;
+    padding: 28px 34px;
     background: #ffffff;
     color: #000000;
   }
-  .appendix-wrap { display: flex; justify-content: flex-end; margin-bottom: 2px; }
-  .appendix { width: 38%; font-size: 9.5px; text-align: left; }
-  .title-wrap { position: relative; text-align: center; margin-bottom: 6px; }
-  .title-main { font-size: 14px; font-weight: 700; text-transform: uppercase; }
-  .title-sub { font-size: 12.5px; font-weight: 700; margin-top: 1px; }
-  .form-no { position: absolute; right: 0; bottom: 0; font-size: 10.5px; }
-  .row { margin-bottom: 4px; }
+  .appendix-wrap { display: flex; justify-content: flex-end; margin-bottom: 6px; }
+  .appendix { width: 38%; font-size: 11px; line-height: 1.22; text-align: left; }
+  .title-wrap { position: relative; text-align: center; margin-bottom: 12px; }
+  .title-main { font-size: 16px; font-weight: 700; text-transform: uppercase; }
+  .title-sub { font-size: 14px; font-weight: 700; margin-top: 2px; }
+  .form-no { position: absolute; right: 0; bottom: 0; font-size: 11.5px; }
+  .row { margin-bottom: 10px; }
   .flex-row { display: flex; align-items: flex-start; gap: 6px; }
-  .flex-baseline { display: flex; align-items: baseline; gap: 6px; }
-  .grid12 { display: grid; grid-template-columns: repeat(12, 1fr); gap: 8px; align-items: start; }
-  .grid12-end { display: grid; grid-template-columns: repeat(12, 1fr); gap: 8px; align-items: end; }
+  .flex-baseline { display: flex; align-items: baseline; gap: 8px; }
+  .grid12 { display: grid; grid-template-columns: repeat(12, 1fr); gap: 10px; align-items: start; }
+  .grid12-end { display: grid; grid-template-columns: repeat(12, 1fr); gap: 10px; align-items: end; }
   .col-2 { grid-column: span 2; }
   .col-3 { grid-column: span 3; }
   .col-4 { grid-column: span 4; }
@@ -491,42 +467,16 @@ function buildTtnHtml(realization: Realization, data: ComputedOfficialData): str
   .line-val {
     border-bottom: 1px solid #000000;
     font-weight: 700;
-    padding: 0 4px 1px 4px;
-    min-height: 15px;
+    padding: 0 4px 2px 4px;
+    min-height: 19px;
   }
   .line-val-normal {
     border-bottom: 1px solid #000000;
-    padding: 0 4px 1px 4px;
-    min-height: 15px;
+    padding: 0 4px 2px 4px;
+    min-height: 19px;
   }
-  .hint { font-size: 8.5px; color: #222222; text-align: center; margin-top: 1px; }
-  .hint-xs { font-size: 8px; color: #222222; text-align: left; line-height: 1.1; margin-top: 1px; }
-  .section-title {
-    text-align: center;
-    font-weight: 700;
-    text-transform: uppercase;
-    font-size: 11.5px;
-    margin: 7px 0 4px 0;
-  }
-  table { width: 100%; border-collapse: collapse; }
-  .cargo-table { font-size: 9.8px; }
-  .cargo-table th, .cargo-table td {
-    border: 1px solid #000000;
-    padding: 2px 3px;
-    vertical-align: middle;
-  }
-  .cargo-table th { font-weight: 400; text-align: center; }
-  .ops-table { font-size: 9.8px; }
-  .ops-table th, .ops-table td {
-    border: 1px solid #000000;
-    padding: 3px 4px;
-    vertical-align: middle;
-  }
-  .ops-table th { font-weight: 400; text-align: center; }
-  .handover { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 8px; font-size: 10.5px; }
-  .w80 { width: 80%; }
-  .ml-auto { margin-left: auto; }
-  .footnotes { margin-top: 6px; font-size: 8.5px; color: #222222; }
+  .hint { font-size: 9.2px; color: #222222; text-align: center; margin-top: 2px; }
+  .hint-xs { font-size: 8.5px; color: #222222; text-align: left; line-height: 1.15; margin-top: 2px; }
 </style>
 </head>
 <body>
@@ -547,7 +497,7 @@ function buildTtnHtml(realization: Realization, data: ComputedOfficialData): str
 
     <div class="row flex-baseline">
       <span class="nowrap">Місце складання</span>
-      <span class="line-val" style="min-width:170px; padding:0 8px;">${escapeHtml(data.placeOfIssueTtn)}</span>
+      <span class="line-val" style="min-width:190px; padding:0 8px;">${escapeHtml(data.placeOfIssueTtn)}</span>
     </div>
 
     <div class="row grid12">
@@ -656,7 +606,7 @@ function buildTtnHtml(realization: Realization, data: ComputedOfficialData): str
     </div>
 
     <div class="row grid12-end">
-      <div class="col-4" style="font-size:10px; line-height:1.15;">
+      <div class="col-4" style="font-size:11px; line-height:1.18;">
         <div>Відомості про транспортний засіб</div>
         <div>(автомобіль/автопоїзд/комбінований транспортний засіб)</div>
       </div>
@@ -694,17 +644,119 @@ function buildTtnHtml(realization: Realization, data: ComputedOfficialData): str
       </div>
     </div>
 
-    <div class="row flex-baseline">
+    <div class="row flex-baseline" style="padding-top:4px;">
       <span class="nowrap">Супровідні документи на вантаж</span>
       <span class="flex-1 line-val">${escapeHtml(data.accompanyingDoc)}</span>
     </div>
+  </div>
+</body>
+</html>`;
+}
 
+function buildTtnPage2Html(realization: Realization, data: ComputedOfficialData): string {
+    const cargoRowsHtml = (realization.items || [])
+        .map((item, idx) => {
+            const priceNoVat = Number(item.price || 0) / 1.2;
+            const totalItemWithVat = Number(item.total || 0);
+            const productOfficialName = item.officialName?.trim() || '';
+            return `
+                <tr>
+                    <td class="cell center">${idx + 1}</td>
+                    <td class="cell left">${escapeHtml(productOfficialName)}</td>
+                    <td class="cell center"></td>
+                    <td class="cell center"></td>
+                    <td class="cell center nowrap">${escapeHtml(getTemperatureRegime(item))}</td>
+                    <td class="cell center">${escapeHtml(item.unit || 'шт')}</td>
+                    <td class="cell right nowrap">${escapeHtml(formatTtnQuantity(item.quantity))}</td>
+                    <td class="cell right nowrap">${escapeHtml(formatCommaNumber(priceNoVat, 2))}</td>
+                    <td class="cell right nowrap">${escapeHtml(formatCommaNumber(totalItemWithVat, 2))}</td>
+                    <td class="cell left">ящ.</td>
+                    <td class="cell left">${escapeHtml(data.accompanyingDoc)}</td>
+                    <td class="cell right">0</td>
+                </tr>
+            `;
+        })
+        .join('');
+
+    return `<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+    color: #000000;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 11.5px;
+    line-height: 1.24;
+    width: 1123px;
+  }
+  .page {
+    width: 1123px;
+    padding: 28px 34px;
+    background: #ffffff;
+    color: #000000;
+  }
+  .section-title {
+    text-align: center;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 14px;
+    margin: 0 0 8px 0;
+  }
+  .section-title-sm {
+    text-align: center;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 12.5px;
+    margin: 22px 0 8px 0;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  .cargo-table { font-size: 11px; }
+  .cargo-table th, .cargo-table td {
+    border: 1px solid #000000;
+    padding: 4px 5px;
+    vertical-align: middle;
+  }
+  .cargo-table th { font-weight: 400; text-align: center; }
+  .ops-table { font-size: 11px; }
+  .ops-table th, .ops-table td {
+    border: 1px solid #000000;
+    padding: 5px 6px;
+    vertical-align: middle;
+  }
+  .ops-table th { font-weight: 400; text-align: center; }
+  .ops-table tbody td { padding: 8px 6px; }
+  .nowrap { white-space: nowrap; }
+  .bold { font-weight: 700; }
+  .center { text-align: center; }
+  .left { text-align: left; }
+  .right { text-align: right; }
+  .handover { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 20px; font-size: 11.5px; }
+  .line-val {
+    border-bottom: 1px solid #000000;
+    font-weight: 700;
+    padding: 0 4px 2px 4px;
+    min-height: 19px;
+  }
+  .hint { font-size: 9px; color: #222222; text-align: center; margin-top: 2px; }
+  .w80 { width: 80%; }
+  .ml-auto { margin-left: auto; }
+  .footnotes { margin-top: 12px; font-size: 9.8px; color: #222222; }
+  .footnotes div { margin-bottom: 2px; }
+</style>
+</head>
+<body>
+  <div class="page">
     <div class="section-title">ВІДОМОСТІ ПРО ВАНТАЖ</div>
 
     <table class="cargo-table">
       <thead>
         <tr>
-          <th style="width:24px;">№ з/п</th>
+          <th style="width:28px;">№ з/п</th>
           <th style="width:24%;">Найменування вантажу (туші, напівтуші, четвертини, відруби, шматки м'яса)* / номер контейнера; клас небезпечних речовин, до якого віднесено вантаж, у разі перевезення небезпечних вантажів</th>
           <th style="width:6%;">Ідентифікаційний номер тварини від якої отримано сировину</th>
           <th style="width:5%;">Вид тварини*</th>
@@ -745,18 +797,18 @@ function buildTtnHtml(realization: Realization, data: ComputedOfficialData): str
 
     <div class="handover">
       <div>
-        <div style="margin-bottom:8px;">Здав (відповідальна особа вантажовідправника)</div>
+        <div style="margin-bottom:12px;">Здав (відповідальна особа вантажовідправника)</div>
         <div class="line-val w80">${escapeHtml(data.directorTtn)}</div>
         <div class="hint w80">(прізвище (за наявності), власне ім'я та по батькові (за наявності), посада, підпис)</div>
       </div>
       <div>
-        <div class="right" style="margin-bottom:8px;">Прийняв (відповідальна особа вантажоодержувача)</div>
+        <div class="right" style="margin-bottom:12px;">Прийняв (відповідальна особа вантажоодержувача)</div>
         <div class="line-val w80 ml-auto">${data.officialCounterpartyName ? escapeHtml(data.officialCounterpartyName) : '&nbsp;'}</div>
         <div class="hint w80 ml-auto">(прізвище (за наявності), власне ім'я та по батькові (за наявності), посада, підпис)</div>
       </div>
     </div>
 
-    <div class="section-title" style="margin-top:8px;">ВАНТАЖНО-РОЗВАНТАЖУВАЛЬНІ ОПЕРАЦІЇ</div>
+    <div class="section-title-sm">ВАНТАЖНО-РОЗВАНТАЖУВАЛЬНІ ОПЕРАЦІЇ</div>
     <table class="ops-table">
       <thead>
         <tr>
@@ -926,9 +978,14 @@ export async function exportOfficialDocsPdf(
     }
 
     if (mode === 'both' || mode === 'ttn') {
-        const ttnHtml = buildTtnHtml(realization, data);
-        const ttnCanvas = await renderHtmlToCanvas(ttnHtml, 1123);
-        addCanvasToPdf(pdf, ttnCanvas, 'landscape', isFirst);
+        const ttnPage1Html = buildTtnPage1Html(data);
+        const ttnPage1Canvas = await renderHtmlToCanvas(ttnPage1Html, 1123);
+        addCanvasToPdf(pdf, ttnPage1Canvas, 'landscape', isFirst);
+        isFirst = false;
+
+        const ttnPage2Html = buildTtnPage2Html(realization, data);
+        const ttnPage2Canvas = await renderHtmlToCanvas(ttnPage2Html, 1123);
+        addCanvasToPdf(pdf, ttnPage2Canvas, 'landscape', false);
     }
 
     const filename =
@@ -1216,13 +1273,15 @@ function buildOfficialInvoiceSheet(realization: Realization, data: ComputedOffic
     return ws;
 }
 
-function buildTtnSheet(realization: Realization, data: ComputedOfficialData): XLSX.WorkSheet {
+function buildTtnPage1Sheet(data: ComputedOfficialData): XLSX.WorkSheet {
     const rows: any[][] = [];
     const merges: XLSX.Range[] = [];
     const rowHeights: Array<{ hpt?: number }> = [];
-    const emptyRow = () => Array(12).fill('');
 
-    const pushRow = (values: any[], hpt = 15) => {
+    const entityHint =
+        "(повне найменування, код платника податків згідно з ЄДРПОУ або податковий номер / серія та номер паспорта)";
+
+    const pushRow = (values: any[], hpt = 18) => {
         const r = rows.length;
         const padded = values.slice(0, 12);
         while (padded.length < 12) padded.push('');
@@ -1231,70 +1290,96 @@ function buildTtnSheet(realization: Realization, data: ComputedOfficialData): XL
         return r;
     };
 
+    const pushHintRow = (values: any[], hpt = 13) => pushRow(values, hpt);
+
     // Appendix note (cols 7..11)
-    const rApp1 = pushRow(['', '', '', '', '', '', '', 'Додаток 7'], 12);
+    const rApp1 = pushRow(['', '', '', '', '', '', '', 'Додаток 7'], 13);
     merges.push({ s: { r: rApp1, c: 7 }, e: { r: rApp1, c: 11 } });
-    const rApp2 = pushRow(['', '', '', '', '', '', '', 'до Правил перевезень вантажів'], 12);
+    const rApp2 = pushRow(['', '', '', '', '', '', '', 'до Правил перевезень вантажів'], 13);
     merges.push({ s: { r: rApp2, c: 7 }, e: { r: rApp2, c: 11 } });
-    const rApp3 = pushRow(['', '', '', '', '', '', '', 'автомобільним транспортом в Україні пункт 11.1 глави 11'], 12);
+    const rApp3 = pushRow(['', '', '', '', '', '', '', 'автомобільним транспортом в Україні пункт 11.1 глави 11'], 13);
     merges.push({ s: { r: rApp3, c: 7 }, e: { r: rApp3, c: 11 } });
 
     // Title
-    const rTitle1 = pushRow(['ТОВАРНО-ТРАНСПОРТНА НАКЛАДНА'], 18);
+    const rTitle1 = pushRow(['ТОВАРНО-ТРАНСПОРТНА НАКЛАДНА'], 22);
     merges.push({ s: { r: rTitle1, c: 0 }, e: { r: rTitle1, c: 11 } });
-    const rTitle2 = pushRow([`№   ${data.ttnNumber}   ${data.dateCapitalUk}`, '', '', '', '', '', '', '', '', '', 'Форма № 1-ТН'], 16);
+    const rTitle2 = pushRow([`№   ${data.ttnNumber}   ${data.dateCapitalUk}`, '', '', '', '', '', '', '', '', '', 'Форма № 1-ТН'], 19);
     merges.push({ s: { r: rTitle2, c: 0 }, e: { r: rTitle2, c: 9 } });
     merges.push({ s: { r: rTitle2, c: 10 }, e: { r: rTitle2, c: 11 } });
 
     // Place of issue
-    const rPlace = pushRow(['Місце складання', '', data.placeOfIssueTtn], 16);
+    const rPlace = pushRow(['Місце складання', '', data.placeOfIssueTtn], 20);
     merges.push({ s: { r: rPlace, c: 0 }, e: { r: rPlace, c: 1 } });
     merges.push({ s: { r: rPlace, c: 2 }, e: { r: rPlace, c: 4 } });
 
     // Vehicle / Trailer / Transport Type
-    const rVeh = pushRow(['Автомобіль', data.vehicleInfo, '', '', '', 'Причіп/напівпричіп', '', '', '', 'Вид перевезень', data.transportType], 16);
+    const rVeh = pushRow(['Автомобіль', data.vehicleInfo, '', '', '', 'Причіп/напівпричіп', '', '', '', 'Вид перевезень', data.transportType], 20);
     merges.push({ s: { r: rVeh, c: 1 }, e: { r: rVeh, c: 4 } });
     merges.push({ s: { r: rVeh, c: 6 }, e: { r: rVeh, c: 8 } });
     merges.push({ s: { r: rVeh, c: 10 }, e: { r: rVeh, c: 11 } });
 
+    const rVehHint = pushHintRow(['', '(марка, модель, тип, реєстраційний номер)', '', '', '', '', '(марка, модель, тип, реєстраційний номер)'], 13);
+    merges.push({ s: { r: rVehHint, c: 1 }, e: { r: rVehHint, c: 4 } });
+    merges.push({ s: { r: rVehHint, c: 6 }, e: { r: rVehHint, c: 8 } });
+
     // Vehicle storage address
-    const rStorage = pushRow(['Місце, де зберігається автомобіль', '', data.loadingAddress], 16);
+    const rStorage = pushRow(['Місце, де зберігається автомобіль', '', data.loadingAddress], 20);
     merges.push({ s: { r: rStorage, c: 0 }, e: { r: rStorage, c: 1 } });
     merges.push({ s: { r: rStorage, c: 2 }, e: { r: rStorage, c: 11 } });
 
+    const rStorageHint = pushHintRow(['', '', '(адреса місцезнаходження автомобільного перевізника, його структурного підрозділу або філії, де зберігається транспортний засіб)'], 13);
+    merges.push({ s: { r: rStorageHint, c: 2 }, e: { r: rStorageHint, c: 11 } });
+
     // Carrier & Driver
-    const rCarrier = pushRow(['Автомобільний перевізник', '', data.supplierWithEdrpou, '', '', '', '', '', 'Водій', data.driverName ? `${data.driverName},` : ''], 16);
+    const rCarrier = pushRow(['Автомобільний перевізник', '', data.supplierWithEdrpou, '', '', '', '', '', 'Водій', data.driverName ? `${data.driverName},` : ''], 20);
     merges.push({ s: { r: rCarrier, c: 0 }, e: { r: rCarrier, c: 1 } });
     merges.push({ s: { r: rCarrier, c: 2 }, e: { r: rCarrier, c: 7 } });
     merges.push({ s: { r: rCarrier, c: 9 }, e: { r: rCarrier, c: 11 } });
 
+    const rCarrierHint = pushHintRow(['', '', entityHint, '', '', '', '', '', '', '(прізвище, власне ім’я, по батькові, номер посвідчення водія)'], 14);
+    merges.push({ s: { r: rCarrierHint, c: 2 }, e: { r: rCarrierHint, c: 7 } });
+    merges.push({ s: { r: rCarrierHint, c: 9 }, e: { r: rCarrierHint, c: 11 } });
+
     // Shipper
-    const rShipper = pushRow(['Вантажовідправник', '', data.supplierWithEdrpou], 16);
+    const rShipper = pushRow(['Вантажовідправник', '', data.supplierWithEdrpou], 20);
     merges.push({ s: { r: rShipper, c: 0 }, e: { r: rShipper, c: 1 } });
     merges.push({ s: { r: rShipper, c: 2 }, e: { r: rShipper, c: 11 } });
+    const rShipperHint = pushHintRow(['', '', entityHint], 13);
+    merges.push({ s: { r: rShipperHint, c: 2 }, e: { r: rShipperHint, c: 11 } });
 
     // Consignee
-    const rConsignee = pushRow(['Вантажоодержувач', '', data.counterpartyLine], 16);
+    const rConsignee = pushRow(['Вантажоодержувач', '', data.counterpartyLine], 20);
     merges.push({ s: { r: rConsignee, c: 0 }, e: { r: rConsignee, c: 1 } });
     merges.push({ s: { r: rConsignee, c: 2 }, e: { r: rConsignee, c: 11 } });
+    const rConsigneeHint = pushHintRow(['', '', entityHint], 13);
+    merges.push({ s: { r: rConsigneeHint, c: 2 }, e: { r: rConsigneeHint, c: 11 } });
 
     // Loading & Unloading points
-    const rPoints = pushRow(['Пункт навантаження', '', data.loadingAddress, '', '', '', 'Пункт розвантаження', '', data.counterpartyAddress], 16);
+    const rPoints = pushRow(['Пункт навантаження', '', data.loadingAddress, '', '', '', 'Пункт розвантаження', '', data.counterpartyAddress], 20);
     merges.push({ s: { r: rPoints, c: 0 }, e: { r: rPoints, c: 1 } });
     merges.push({ s: { r: rPoints, c: 2 }, e: { r: rPoints, c: 5 } });
     merges.push({ s: { r: rPoints, c: 6 }, e: { r: rPoints, c: 7 } });
     merges.push({ s: { r: rPoints, c: 8 }, e: { r: rPoints, c: 11 } });
 
+    const rPointsHint = pushHintRow(['', '', '(місцезнаходження)', '', '', '', '', '', '(місцезнаходження)'], 13);
+    merges.push({ s: { r: rPointsHint, c: 2 }, e: { r: rPointsHint, c: 5 } });
+    merges.push({ s: { r: rPointsHint, c: 8 }, e: { r: rPointsHint, c: 11 } });
+
     // Places count & driver received
-    const rPlaces = pushRow(['кількість місць', data.totalPlacesWords, '', ', масою брутто, т', '', '', ', отримав водій/експедитор', '', data.driverWithPosition], 16);
+    const rPlaces = pushRow(['кількість місць', data.totalPlacesWords, '', ', масою брутто, т', '', '', ', отримав водій/експедитор', '', data.driverWithPosition], 20);
     merges.push({ s: { r: rPlaces, c: 1 }, e: { r: rPlaces, c: 2 } });
     merges.push({ s: { r: rPlaces, c: 4 }, e: { r: rPlaces, c: 5 } });
     merges.push({ s: { r: rPlaces, c: 6 }, e: { r: rPlaces, c: 7 } });
     merges.push({ s: { r: rPlaces, c: 8 }, e: { r: rPlaces, c: 11 } });
 
+    const rPlacesHint = pushHintRow(['', '(словами)', '', '', '(словами)', '', '', '', '(прізвище, власне ім’я, по батькові, посада, підпис)'], 13);
+    merges.push({ s: { r: rPlacesHint, c: 1 }, e: { r: rPlacesHint, c: 2 } });
+    merges.push({ s: { r: rPlacesHint, c: 4 }, e: { r: rPlacesHint, c: 5 } });
+    merges.push({ s: { r: rPlacesHint, c: 8 }, e: { r: rPlacesHint, c: 11 } });
+
     // Vehicle dimensions
     const rDim = pushRow([
-        'Відомості про транспортний засіб (довжина/ширина/висота, м)',
+        'Відомості про транспортний засіб (автомобіль/автопоїзд/комбінований транспортний засіб)',
         '',
         '',
         '',
@@ -1306,32 +1391,131 @@ function buildTtnSheet(realization: Realization, data: ComputedOfficialData): XL
         '',
         '',
         '',
-    ], 16);
+    ], 22);
     merges.push({ s: { r: rDim, c: 0 }, e: { r: rDim, c: 3 } });
     merges.push({ s: { r: rDim, c: 4 }, e: { r: rDim, c: 5 } });
     merges.push({ s: { r: rDim, c: 6 }, e: { r: rDim, c: 7 } });
     merges.push({ s: { r: rDim, c: 8 }, e: { r: rDim, c: 9 } });
     merges.push({ s: { r: rDim, c: 10 }, e: { r: rDim, c: 11 } });
 
-    const rDimHint = pushRow(['', '', '', '', '(довжина, м)', '', '(ширина, м)', '', '(висота, м)', '', '(маса з вантажем, т)', ''], 12);
+    const rDimHint = pushHintRow(['', '', '', '', '(довжина, м)', '', '(ширина, м)', '', '(висота, м)', '', '(маса з вантажем, т)', ''], 13);
     merges.push({ s: { r: rDimHint, c: 4 }, e: { r: rDimHint, c: 5 } });
     merges.push({ s: { r: rDimHint, c: 6 }, e: { r: rDimHint, c: 7 } });
     merges.push({ s: { r: rDimHint, c: 8 }, e: { r: rDimHint, c: 9 } });
     merges.push({ s: { r: rDimHint, c: 10 }, e: { r: rDimHint, c: 11 } });
 
     // Total sum in words & VAT
-    const rSumWords = pushRow(['Усього відпущено на загальну суму', '', data.totalWords, '', '', '', '', '', '', ', у т.ч. ПДВ', `${data.vatAmount.toFixed(2)} грн.`], 18);
+    const rSumWords = pushRow(['Усього відпущено на загальну суму', '', data.totalWords, '', '', '', '', '', '', ', у т.ч. ПДВ', `${data.vatAmount.toFixed(2)} грн.`], 22);
     merges.push({ s: { r: rSumWords, c: 0 }, e: { r: rSumWords, c: 1 } });
     merges.push({ s: { r: rSumWords, c: 2 }, e: { r: rSumWords, c: 8 } });
     merges.push({ s: { r: rSumWords, c: 10 }, e: { r: rSumWords, c: 11 } });
 
+    const rSumHint = pushHintRow(['', '', '(словами, з урахуванням ПДВ)'], 13);
+    merges.push({ s: { r: rSumHint, c: 2 }, e: { r: rSumHint, c: 8 } });
+
     // Accompanying doc
-    const rAccDoc = pushRow(['Супровідні документи на вантаж', '', data.accompanyingDoc], 16);
+    const rAccDoc = pushRow(['Супровідні документи на вантаж', '', data.accompanyingDoc], 20);
     merges.push({ s: { r: rAccDoc, c: 0 }, e: { r: rAccDoc, c: 1 } });
     merges.push({ s: { r: rAccDoc, c: 2 }, e: { r: rAccDoc, c: 11 } });
 
-    // Cargo section heading
-    const rCargoHeading = pushRow(['ВІДОМОСТІ ПРО ВАНТАЖ'], 18);
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws['!merges'] = merges;
+    ws['!rows'] = rowHeights;
+    ws['!cols'] = [
+        { wch: 15 },
+        { wch: 20 },
+        { wch: 12 },
+        { wch: 12 },
+        { wch: 12 },
+        { wch: 16 },
+        { wch: 12 },
+        { wch: 12 },
+        { wch: 12 },
+        { wch: 14 },
+        { wch: 14 },
+        { wch: 14 },
+    ];
+
+    styleRange(ws, 0, 0, rows.length - 1, 11, {
+        font: { name: 'Arial', sz: 9.5 },
+        alignment: { vertical: 'center', wrapText: true },
+    });
+
+    styleRange(ws, rApp1, 7, rApp3, 11, {
+        font: { name: 'Arial', sz: 8 },
+        alignment: { horizontal: 'left', vertical: 'center' },
+    });
+
+    styleRange(ws, rTitle1, 0, rTitle1, 11, {
+        font: { name: 'Arial', sz: 12, bold: true },
+        alignment: { horizontal: 'center', vertical: 'center' },
+    });
+    styleRange(ws, rTitle2, 0, rTitle2, 9, {
+        font: { name: 'Arial', sz: 10.5, bold: true },
+        alignment: { horizontal: 'center', vertical: 'center' },
+    });
+    styleRange(ws, rTitle2, 10, rTitle2, 11, {
+        font: { name: 'Arial', sz: 9 },
+        alignment: { horizontal: 'right', vertical: 'center' },
+    });
+
+    const boldUnderline = (r: number, c1: number, c2: number, align: 'left' | 'center' = 'left') => {
+        styleRange(ws, r, c1, r, c2, {
+            font: { name: 'Arial', sz: 9.5, bold: true },
+            border: BOTTOM_BORDER,
+            alignment: { horizontal: align, vertical: 'center', wrapText: true },
+        });
+    };
+
+    boldUnderline(rPlace, 2, 4);
+    boldUnderline(rVeh, 1, 4);
+    boldUnderline(rVeh, 6, 8);
+    boldUnderline(rVeh, 10, 11, 'center');
+    boldUnderline(rStorage, 2, 11);
+    boldUnderline(rCarrier, 2, 7);
+    boldUnderline(rCarrier, 9, 11);
+    boldUnderline(rShipper, 2, 11);
+    boldUnderline(rConsignee, 2, 11);
+    boldUnderline(rPoints, 2, 5);
+    boldUnderline(rPoints, 8, 11);
+    boldUnderline(rPlaces, 1, 2, 'center');
+    boldUnderline(rPlaces, 4, 5, 'center');
+    boldUnderline(rPlaces, 8, 11);
+    boldUnderline(rDim, 4, 5, 'center');
+    boldUnderline(rDim, 6, 7, 'center');
+    boldUnderline(rDim, 8, 9, 'center');
+    boldUnderline(rDim, 10, 11, 'center');
+    boldUnderline(rSumWords, 2, 8);
+    boldUnderline(rSumWords, 10, 11, 'center');
+    boldUnderline(rAccDoc, 2, 11);
+
+    [rVehHint, rStorageHint, rCarrierHint, rShipperHint, rConsigneeHint, rPointsHint, rPlacesHint, rDimHint, rSumHint].forEach((r) => {
+        styleRange(ws, r, 0, r, 11, {
+            font: { name: 'Arial', sz: 7.5 },
+            alignment: { horizontal: 'center', vertical: 'top', wrapText: true },
+        });
+    });
+
+    return ws;
+}
+
+function buildTtnPage2Sheet(realization: Realization, data: ComputedOfficialData): XLSX.WorkSheet {
+    const rows: any[][] = [];
+    const merges: XLSX.Range[] = [];
+    const rowHeights: Array<{ hpt?: number }> = [];
+    const emptyRow = () => Array(12).fill('');
+
+    const pushRow = (values: any[], hpt = 16) => {
+        const r = rows.length;
+        const padded = values.slice(0, 12);
+        while (padded.length < 12) padded.push('');
+        rows.push(padded);
+        rowHeights.push({ hpt });
+        return r;
+    };
+
+    // Cargo section heading (starts at top of Page 2)
+    const rCargoHeading = pushRow(['ВІДОМОСТІ ПРО ВАНТАЖ'], 22);
     merges.push({ s: { r: rCargoHeading, c: 0 }, e: { r: rCargoHeading, c: 11 } });
 
     // Cargo table header
@@ -1348,9 +1532,9 @@ function buildTtnSheet(realization: Realization, data: ComputedOfficialData): XL
         'Вид пакування',
         'Документи з вантажем',
         'Маса брутто, т',
-    ], 48);
+    ], 52);
 
-    const rCargoNums = pushRow(['1', '2', '3', '4', '', '5', '6', '7', '8', '9', '10', '11'], 14);
+    const rCargoNums = pushRow(['1', '2', '3', '4', '', '5', '6', '7', '8', '9', '10', '11'], 15);
 
     // Cargo items
     const items = realization.items || [];
@@ -1373,33 +1557,46 @@ function buildTtnSheet(realization: Realization, data: ComputedOfficialData): XL
             'ящ.',
             data.accompanyingDoc,
             '0',
-        ], Math.max(18, estLines * 13));
+        ], Math.max(19, estLines * 14));
     });
     const rCargoEnd = rows.length - 1;
 
     // Cargo totals row
-    const rCargoTotal = pushRow(['Всього:', '', '', '', '', '', '', '', data.totalWithVat.toFixed(2), '', '', ''], 17);
+    const rCargoTotal = pushRow(['Всього:', '', '', '', '', '', '', '', data.totalWithVat.toFixed(2), '', '', ''], 19);
     merges.push({ s: { r: rCargoTotal, c: 0 }, e: { r: rCargoTotal, c: 1 } });
 
-    pushRow(emptyRow(), 8);
+    pushRow(emptyRow(), 12);
 
     // Handover signatures
-    const rHand1 = pushRow(['Здав (відповідальна особа вантажовідправника)', '', '', '', '', '', 'Прийняв (відповідальна особа вантажоодержувача)'], 15);
+    const rHand1 = pushRow(['Здав (відповідальна особа вантажовідправника)', '', '', '', '', '', 'Прийняв (відповідальна особа вантажоодержувача)'], 17);
     merges.push({ s: { r: rHand1, c: 0 }, e: { r: rHand1, c: 5 } });
     merges.push({ s: { r: rHand1, c: 6 }, e: { r: rHand1, c: 11 } });
 
-    const rHand2 = pushRow([data.directorTtn, '', '', '', '', '', '', data.officialCounterpartyName], 16);
+    const rHand2 = pushRow([data.directorTtn, '', '', '', '', '', '', data.officialCounterpartyName], 18);
     merges.push({ s: { r: rHand2, c: 0 }, e: { r: rHand2, c: 4 } });
     merges.push({ s: { r: rHand2, c: 7 }, e: { r: rHand2, c: 11 } });
 
-    pushRow(emptyRow(), 8);
+    const rHandHint = pushRow([
+        "(прізвище (за наявності), власне ім'я та по батькові (за наявності), посада, підпис)",
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        "(прізвище (за наявності), власне ім'я та по батькові (за наявності), посада, підпис)",
+    ], 13);
+    merges.push({ s: { r: rHandHint, c: 0 }, e: { r: rHandHint, c: 4 } });
+    merges.push({ s: { r: rHandHint, c: 7 }, e: { r: rHandHint, c: 11 } });
+
+    pushRow(emptyRow(), 12);
 
     // Loading / Unloading operations
-    const rOpsHeading = pushRow(['ВАНТАЖНО-РОЗВАНТАЖУВАЛЬНІ ОПЕРАЦІЇ'], 17);
+    const rOpsHeading = pushRow(['ВАНТАЖНО-РОЗВАНТАЖУВАЛЬНІ ОПЕРАЦІЇ'], 20);
     merges.push({ s: { r: rOpsHeading, c: 0 }, e: { r: rOpsHeading, c: 11 } });
 
-    const rOpsH1 = pushRow(['Операція', '', 'Маса брутто, т', '', 'Час (год., хв.)', '', '', '', '', '', 'Підпис відповідальної особи', ''], 16);
-    const rOpsH2 = pushRow(['', '', '', '', 'прибуття', '', 'вибуття', '', 'простою', '', '', ''], 15);
+    const rOpsH1 = pushRow(['Операція', '', 'Маса брутто, т', '', 'Час (год., хв.)', '', '', '', '', '', 'Підпис відповідальної особи', ''], 18);
+    const rOpsH2 = pushRow(['', '', '', '', 'прибуття', '', 'вибуття', '', 'простою', '', '', ''], 16);
     merges.push({ s: { r: rOpsH1, c: 0 }, e: { r: rOpsH2, c: 1 } });
     merges.push({ s: { r: rOpsH1, c: 2 }, e: { r: rOpsH2, c: 3 } });
     merges.push({ s: { r: rOpsH1, c: 4 }, e: { r: rOpsH1, c: 9 } });
@@ -1408,19 +1605,21 @@ function buildTtnSheet(realization: Realization, data: ComputedOfficialData): XL
     merges.push({ s: { r: rOpsH2, c: 8 }, e: { r: rOpsH2, c: 9 } });
     merges.push({ s: { r: rOpsH1, c: 10 }, e: { r: rOpsH2, c: 11 } });
 
-    const rOpsNums = pushRow(['1', '', '2', '', '3', '', '4', '', '5', '', '6', ''], 14);
-    const rOpsLoad = pushRow(['Навантаження', '', '', '', '', '', '', '', '', '', '', ''], 17);
-    const rOpsUnload = pushRow(['Розвантаження', '', '', '', '', '', '', '', '', '', '', ''], 17);
+    const rOpsNums = pushRow(['1', '', '2', '', '3', '', '4', '', '5', '', '6', ''], 15);
+    const rOpsLoad = pushRow(['Навантаження', '', '', '', '', '', '', '', '', '', '', ''], 22);
+    const rOpsUnload = pushRow(['Розвантаження', '', '', '', '', '', '', '', '', '', '', ''], 22);
     [rOpsNums, rOpsLoad, rOpsUnload].forEach((r) => {
         for (let c = 0; c < 12; c += 2) {
             merges.push({ s: { r, c }, e: { r, c: c + 1 } });
         }
     });
 
+    pushRow(emptyRow(), 6);
+
     // Footnotes
-    const rFoot1 = pushRow(["* відомості заповнюються у разі перевезення туш, напівтуш, четвертин, відрубів, шматків м'яса."], 13);
+    const rFoot1 = pushRow(["* відомості заповнюються у разі перевезення туш, напівтуш, четвертин, відрубів, шматків м'яса."], 14);
     merges.push({ s: { r: rFoot1, c: 0 }, e: { r: rFoot1, c: 11 } });
-    const rFoot2 = pushRow(['** відомості заповнюються у разі перевезення харчових продуктів, які потребують дотримання температурного режиму.'], 13);
+    const rFoot2 = pushRow(['** відомості заповнюються у разі перевезення харчових продуктів, які потребують дотримання температурного режиму.'], 14);
     merges.push({ s: { r: rFoot2, c: 0 }, e: { r: rFoot2, c: 11 } });
 
     const ws = XLSX.utils.aoa_to_sheet(rows);
@@ -1428,88 +1627,33 @@ function buildTtnSheet(realization: Realization, data: ComputedOfficialData): XL
     ws['!rows'] = rowHeights;
     ws['!cols'] = [
         { wch: 6 },
-        { wch: 34 },
+        { wch: 36 },
         { wch: 9 },
         { wch: 8 },
-        { wch: 12 },
+        { wch: 13 },
         { wch: 9 },
         { wch: 10 },
         { wch: 12 },
         { wch: 13 },
         { wch: 9 },
-        { wch: 24 },
+        { wch: 25 },
         { wch: 9 },
     ];
 
-    // Base style
     styleRange(ws, 0, 0, rows.length - 1, 11, {
         font: { name: 'Arial', sz: 8.5 },
         alignment: { vertical: 'center', wrapText: true },
     });
 
-    // Appendix note
-    styleRange(ws, rApp1, 7, rApp3, 11, {
-        font: { name: 'Arial', sz: 7.5 },
-        alignment: { horizontal: 'left', vertical: 'center' },
-    });
-
-    // Title
-    styleRange(ws, rTitle1, 0, rTitle1, 11, {
-        font: { name: 'Arial', sz: 11, bold: true },
-        alignment: { horizontal: 'center', vertical: 'center' },
-    });
-    styleRange(ws, rTitle2, 0, rTitle2, 9, {
-        font: { name: 'Arial', sz: 10, bold: true },
-        alignment: { horizontal: 'center', vertical: 'center' },
-    });
-    styleRange(ws, rTitle2, 10, rTitle2, 11, {
-        font: { name: 'Arial', sz: 8.5 },
-        alignment: { horizontal: 'right', vertical: 'center' },
-    });
-
-    // Underlined bold value spans in header
-    const boldUnderline = (r: number, c1: number, c2: number, align: 'left' | 'center' = 'left') => {
-        styleRange(ws, r, c1, r, c2, {
-            font: { name: 'Arial', sz: 8.5, bold: true },
-            border: BOTTOM_BORDER,
-            alignment: { horizontal: align, vertical: 'center', wrapText: true },
-        });
-    };
-    boldUnderline(rPlace, 2, 4);
-    boldUnderline(rVeh, 1, 4);
-    boldUnderline(rVeh, 6, 8);
-    boldUnderline(rVeh, 10, 11, 'center');
-    boldUnderline(rStorage, 2, 11);
-    boldUnderline(rCarrier, 2, 7);
-    boldUnderline(rCarrier, 9, 11);
-    boldUnderline(rShipper, 2, 11);
-    boldUnderline(rConsignee, 2, 11);
-    boldUnderline(rPoints, 2, 5);
-    boldUnderline(rPoints, 8, 11);
-    boldUnderline(rPlaces, 1, 2, 'center');
-    boldUnderline(rPlaces, 4, 5, 'center');
-    boldUnderline(rPlaces, 8, 11);
-    boldUnderline(rDim, 4, 5, 'center');
-    boldUnderline(rDim, 6, 7, 'center');
-    boldUnderline(rDim, 8, 9, 'center');
-    boldUnderline(rDim, 10, 11, 'center');
-    styleRange(ws, rDimHint, 4, rDimHint, 11, {
-        font: { name: 'Arial', sz: 7 },
-        alignment: { horizontal: 'center', vertical: 'top' },
-    });
-    boldUnderline(rSumWords, 2, 8);
-    boldUnderline(rSumWords, 10, 11, 'center');
-    boldUnderline(rAccDoc, 2, 11);
-
     // Cargo section heading
     styleRange(ws, rCargoHeading, 0, rCargoHeading, 11, {
-        font: { name: 'Arial', sz: 9.5, bold: true },
+        font: { name: 'Arial', sz: 10.5, bold: true },
         alignment: { horizontal: 'center', vertical: 'center' },
     });
 
     // Cargo table header + numbers
     styleRange(ws, rCargoHeader, 0, rCargoNums, 11, {
-        font: { name: 'Arial', sz: 8 },
+        font: { name: 'Arial', sz: 8.5 },
         border: THIN_BORDER,
         alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
     });
@@ -1518,56 +1662,68 @@ function buildTtnSheet(realization: Realization, data: ComputedOfficialData): XL
     if (items.length > 0) {
         for (let r = rCargoStart; r <= rCargoEnd; r++) {
             styleRange(ws, r, 0, r, 11, {
-                font: { name: 'Arial', sz: 8 },
+                font: { name: 'Arial', sz: 8.5 },
                 border: THIN_BORDER,
                 alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
             });
-            styleRange(ws, r, 1, r, 1, { font: { name: 'Arial', sz: 8 }, border: THIN_BORDER, alignment: { horizontal: 'left', vertical: 'center', wrapText: true } });
-            styleRange(ws, r, 6, r, 8, { font: { name: 'Arial', sz: 8 }, border: THIN_BORDER, alignment: { horizontal: 'right', vertical: 'center' } });
-            styleRange(ws, r, 9, r, 10, { font: { name: 'Arial', sz: 8 }, border: THIN_BORDER, alignment: { horizontal: 'left', vertical: 'center', wrapText: true } });
-            styleRange(ws, r, 11, r, 11, { font: { name: 'Arial', sz: 8 }, border: THIN_BORDER, alignment: { horizontal: 'right', vertical: 'center' } });
+            styleRange(ws, r, 1, r, 1, { font: { name: 'Arial', sz: 8.5 }, border: THIN_BORDER, alignment: { horizontal: 'left', vertical: 'center', wrapText: true } });
+            styleRange(ws, r, 6, r, 8, { font: { name: 'Arial', sz: 8.5 }, border: THIN_BORDER, alignment: { horizontal: 'right', vertical: 'center' } });
+            styleRange(ws, r, 9, r, 10, { font: { name: 'Arial', sz: 8.5 }, border: THIN_BORDER, alignment: { horizontal: 'left', vertical: 'center', wrapText: true } });
+            styleRange(ws, r, 11, r, 11, { font: { name: 'Arial', sz: 8.5 }, border: THIN_BORDER, alignment: { horizontal: 'right', vertical: 'center' } });
         }
     }
 
     // Cargo total
     styleRange(ws, rCargoTotal, 0, rCargoTotal, 11, {
-        font: { name: 'Arial', sz: 8.5, bold: true },
+        font: { name: 'Arial', sz: 9, bold: true },
         border: THIN_BORDER,
         alignment: { horizontal: 'left', vertical: 'center' },
     });
     styleRange(ws, rCargoTotal, 8, rCargoTotal, 8, {
-        font: { name: 'Arial', sz: 8.5, bold: true },
+        font: { name: 'Arial', sz: 9, bold: true },
         border: THIN_BORDER,
         alignment: { horizontal: 'right', vertical: 'center' },
     });
 
     // Handover signatures
     styleRange(ws, rHand1, 6, rHand1, 11, {
-        font: { name: 'Arial', sz: 8.5 },
+        font: { name: 'Arial', sz: 9 },
         alignment: { horizontal: 'right', vertical: 'center' },
     });
-    boldUnderline(rHand2, 0, 4);
-    boldUnderline(rHand2, 7, 11);
+    styleRange(ws, rHand2, 0, rHand2, 4, {
+        font: { name: 'Arial', sz: 9, bold: true },
+        border: BOTTOM_BORDER,
+        alignment: { horizontal: 'left', vertical: 'center' },
+    });
+    styleRange(ws, rHand2, 7, rHand2, 11, {
+        font: { name: 'Arial', sz: 9, bold: true },
+        border: BOTTOM_BORDER,
+        alignment: { horizontal: 'left', vertical: 'center' },
+    });
+    styleRange(ws, rHandHint, 0, rHandHint, 11, {
+        font: { name: 'Arial', sz: 7.5 },
+        alignment: { horizontal: 'center', vertical: 'top' },
+    });
 
     // Loading / Unloading section
     styleRange(ws, rOpsHeading, 0, rOpsHeading, 11, {
-        font: { name: 'Arial', sz: 9, bold: true },
+        font: { name: 'Arial', sz: 9.5, bold: true },
         alignment: { horizontal: 'center', vertical: 'center' },
     });
     styleRange(ws, rOpsH1, 0, rOpsNums, 11, {
-        font: { name: 'Arial', sz: 8 },
+        font: { name: 'Arial', sz: 8.5 },
         border: THIN_BORDER,
         alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
     });
     styleRange(ws, rOpsLoad, 0, rOpsUnload, 11, {
-        font: { name: 'Arial', sz: 8 },
+        font: { name: 'Arial', sz: 8.5 },
         border: THIN_BORDER,
         alignment: { horizontal: 'left', vertical: 'center' },
     });
 
     // Footnotes
     styleRange(ws, rFoot1, 0, rFoot2, 11, {
-        font: { name: 'Arial', sz: 7 },
+        font: { name: 'Arial', sz: 7.5 },
         alignment: { horizontal: 'left', vertical: 'center' },
     });
 
@@ -1589,8 +1745,10 @@ export function exportOfficialDocsExcel(
     }
 
     if (mode === 'both' || mode === 'ttn') {
-        const wsTtn = buildTtnSheet(realization, data);
-        XLSX.utils.book_append_sheet(wb, wsTtn, 'ТТН');
+        const wsTtnPage1 = buildTtnPage1Sheet(data);
+        const wsTtnPage2 = buildTtnPage2Sheet(realization, data);
+        XLSX.utils.book_append_sheet(wb, wsTtnPage1, 'ТТН (стор. 1)');
+        XLSX.utils.book_append_sheet(wb, wsTtnPage2, 'ТТН (стор. 2)');
     }
 
     const filename =
