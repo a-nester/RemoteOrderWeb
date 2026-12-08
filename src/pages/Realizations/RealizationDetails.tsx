@@ -24,6 +24,11 @@ import type { Realization, TtnPresetsResponse } from "../../types/realization";
 import type { Organization } from "../../types/organization";
 import { numberToWordsUk } from "../../utils/numberToWords";
 import { generateTtnNumber, incrementAccountingNumber } from "../../utils/officialDocHelpers";
+import {
+  exportOfficialDocsPdf,
+  exportOfficialDocsExcel,
+  type OfficialDocExportMode,
+} from "../../utils/officialDocsExport";
 import { useAuthStore } from "../../store/auth.store";
 
 export default function RealizationDetails() {
@@ -57,6 +62,32 @@ export default function RealizationDetails() {
   });
   const [savingOfficialDocs, setSavingOfficialDocs] = useState(false);
   const [officialDocsSaved, setOfficialDocsSaved] = useState(false);
+  const [officialDownloadMenuOpen, setOfficialDownloadMenuOpen] = useState(false);
+  const [exportingOfficialDocs, setExportingOfficialDocs] = useState(false);
+  const officialDownloadMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!officialDownloadMenuOpen) return;
+    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
+      if (
+        officialDownloadMenuRef.current &&
+        !officialDownloadMenuRef.current.contains(event.target as Node)
+      ) {
+        setOfficialDownloadMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOfficialDownloadMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("touchstart", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("touchstart", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [officialDownloadMenuOpen]);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -182,6 +213,16 @@ export default function RealizationDetails() {
     }
   };
 
+  const hasUnsavedOfficialChanges = () =>
+    (accountingNumber.trim() || "") !== (realization?.accountingNumber || "") ||
+    (driverName.trim() || "") !== (realization?.driverName || "") ||
+    (driverPosition.trim() || "") !== (realization?.driverPosition || "") ||
+    (vehicleInfo.trim() || "") !== (realization?.vehicleInfo || "") ||
+    (vehicleLength.trim() || "6") !== (realization?.vehicleLength || "6") ||
+    (vehicleWidth.trim() || "1.97") !== (realization?.vehicleWidth || "1.97") ||
+    (vehicleHeight.trim() || "2.35") !== (realization?.vehicleHeight || "2.35") ||
+    (transportType.trim() || "міжміський") !== (realization?.transportType || "міжміський");
+
   const handleOpenOfficialPrint = async (mode: "official" | "ttn") => {
     if (!id) return;
     const targetUrl =
@@ -189,17 +230,7 @@ export default function RealizationDetails() {
         ? `/realizations/${id}/print-official`
         : `/realizations/${id}/print-ttn`;
 
-    const hasUnsavedChanges =
-      (accountingNumber.trim() || "") !== (realization?.accountingNumber || "") ||
-      (driverName.trim() || "") !== (realization?.driverName || "") ||
-      (driverPosition.trim() || "") !== (realization?.driverPosition || "") ||
-      (vehicleInfo.trim() || "") !== (realization?.vehicleInfo || "") ||
-      (vehicleLength.trim() || "6") !== (realization?.vehicleLength || "6") ||
-      (vehicleWidth.trim() || "1.97") !== (realization?.vehicleWidth || "1.97") ||
-      (vehicleHeight.trim() || "2.35") !== (realization?.vehicleHeight || "2.35") ||
-      (transportType.trim() || "міжміський") !== (realization?.transportType || "міжміський");
-
-    if (!hasUnsavedChanges) {
+    if (!hasUnsavedOfficialChanges()) {
       const opened = window.open(targetUrl, "_blank");
       if (!opened) navigate(targetUrl);
       return;
@@ -216,6 +247,44 @@ export default function RealizationDetails() {
       printWin.location.href = targetUrl;
     } else {
       navigate(targetUrl);
+    }
+  };
+
+  const handleDownloadOfficialDocs = async (
+    format: "pdf" | "excel",
+    mode: OfficialDocExportMode
+  ) => {
+    if (!realization || exportingOfficialDocs) return;
+    setOfficialDownloadMenuOpen(false);
+    setExportingOfficialDocs(true);
+    try {
+      if (hasUnsavedOfficialChanges()) {
+        const ok = await handleSaveOfficialDocs();
+        if (!ok) return;
+      }
+
+      const snapshot: Realization = {
+        ...realization,
+        accountingNumber: accountingNumber.trim() || null,
+        driverName: driverName.trim() || null,
+        driverPosition: driverPosition.trim() || null,
+        vehicleInfo: vehicleInfo.trim() || null,
+        vehicleLength: vehicleLength.trim() || "6",
+        vehicleWidth: vehicleWidth.trim() || "1.97",
+        vehicleHeight: vehicleHeight.trim() || "2.35",
+        transportType: transportType.trim() || "міжміський",
+      };
+
+      if (format === "pdf") {
+        await exportOfficialDocsPdf(snapshot, organization, mode);
+      } else {
+        exportOfficialDocsExcel(snapshot, organization, mode);
+      }
+    } catch (error) {
+      console.error("Failed to download official documents:", error);
+      alert("Не вдалося сформувати файл для скачування");
+    } finally {
+      setExportingOfficialDocs(false);
     }
   };
 
@@ -566,7 +635,7 @@ export default function RealizationDetails() {
               <button
                 type="button"
                 onClick={() => handleOpenOfficialPrint("official")}
-                disabled={savingOfficialDocs}
+                disabled={savingOfficialDocs || exportingOfficialDocs}
                 className="flex flex-1 sm:flex-none items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-md transition-colors whitespace-nowrap disabled:opacity-50"
               >
                 <FileSpreadsheet size={16} className="shrink-0" />
@@ -575,12 +644,88 @@ export default function RealizationDetails() {
               <button
                 type="button"
                 onClick={() => handleOpenOfficialPrint("ttn")}
-                disabled={savingOfficialDocs}
+                disabled={savingOfficialDocs || exportingOfficialDocs}
                 className="flex flex-1 sm:flex-none items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-md transition-colors whitespace-nowrap disabled:opacity-50"
               >
                 <Truck size={16} className="shrink-0" />
                 Друк ТТН
               </button>
+
+              {/* Download Official Invoice + TTN (PDF / Excel) */}
+              <div ref={officialDownloadMenuRef} className="relative flex-1 sm:flex-none">
+                <button
+                  type="button"
+                  onClick={() => setOfficialDownloadMenuOpen((prev) => !prev)}
+                  disabled={savingOfficialDocs || exportingOfficialDocs}
+                  aria-expanded={officialDownloadMenuOpen}
+                  className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium bg-sky-600 hover:bg-sky-700 text-white rounded-md transition-colors whitespace-nowrap disabled:opacity-50"
+                >
+                  <Download size={16} className="shrink-0" />
+                  <span>{exportingOfficialDocs ? "Формування..." : "Скачати"}</span>
+                  <ChevronDown size={14} className="shrink-0" />
+                </button>
+
+                {officialDownloadMenuOpen && (
+                  <div className="absolute right-0 mt-1.5 w-60 rounded-md shadow-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 py-1.5 z-40">
+                    <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
+                      Оф. накладна + ТТН
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadOfficialDocs("pdf", "both")}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-left"
+                    >
+                      <FileText size={16} className="text-red-600 dark:text-red-400 shrink-0" />
+                      <span>PDF (Оф. накладна + ТТН)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadOfficialDocs("excel", "both")}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-left"
+                    >
+                      <FileSpreadsheet size={16} className="text-green-600 dark:text-green-400 shrink-0" />
+                      <span>Excel (Оф. накладна + ТТН)</span>
+                    </button>
+
+                    <div className="my-1 border-t border-gray-200 dark:border-gray-700" />
+                    <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
+                      Окремо
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadOfficialDocs("pdf", "official")}
+                      className="w-full flex items-center gap-2.5 px-3 py-1.5 text-xs text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-left"
+                    >
+                      <FileText size={14} className="text-red-500 dark:text-red-400 shrink-0" />
+                      <span>Оф. накладна (PDF)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadOfficialDocs("pdf", "ttn")}
+                      className="w-full flex items-center gap-2.5 px-3 py-1.5 text-xs text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-left"
+                    >
+                      <FileText size={14} className="text-red-500 dark:text-red-400 shrink-0" />
+                      <span>ТТН (PDF)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadOfficialDocs("excel", "official")}
+                      className="w-full flex items-center gap-2.5 px-3 py-1.5 text-xs text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-left"
+                    >
+                      <FileSpreadsheet size={14} className="text-green-600 dark:text-green-400 shrink-0" />
+                      <span>Оф. накладна (Excel)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadOfficialDocs("excel", "ttn")}
+                      className="w-full flex items-center gap-2.5 px-3 py-1.5 text-xs text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-left"
+                    >
+                      <FileSpreadsheet size={14} className="text-green-600 dark:text-green-400 shrink-0" />
+                      <span>ТТН (Excel)</span>
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
