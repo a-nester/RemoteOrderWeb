@@ -1006,9 +1006,9 @@ export default function SalesReport() {
       CounterpartyService.getGroups(),
       CounterpartyService.getAll(),
       ProductsService.fetchProducts().catch(() => ({ products: [] })),
-      OrganizationService.getOrganization().catch(() => null),
+      OrganizationService.getAllOrganizations().catch(() => []),
     ])
-      .then(([groupsData, cpData, prodsData, orgData]) => {
+      .then(([groupsData, cpData, prodsData, orgsData]) => {
         setSalesTypesList(["Готівковий", "р/р ФОП", "з ПДВ"]);
         setGroupsList(groupsData || []);
         setCounterpartiesList(cpData || []);
@@ -1030,8 +1030,11 @@ export default function SalesReport() {
         }
         setProductCategoriesList(cats);
 
-        if (orgData && orgData.vatCostCoefficient) {
-          setVatCoeff(Number(orgData.vatCostCoefficient));
+        const orgList = Array.isArray(orgsData) ? orgsData : [];
+        const vatOrg = orgList.find((o) => Array.isArray(o.salesTypes) && o.salesTypes.includes("з ПДВ"));
+        const targetOrg = vatOrg || orgList[0];
+        if (targetOrg && targetOrg.vatCostCoefficient) {
+          setVatCoeff(Number(targetOrg.vatCostCoefficient));
         }
       })
       .catch((err) => console.error("Failed to load report dependencies", err));
