@@ -12,6 +12,7 @@ import { Plus } from "lucide-react";
 interface Props {
   counterparty?: Counterparty | null;
   groups: CounterpartyGroup[];
+  defaultGroupId?: string;
   onSave: (data: Partial<Counterparty>) => Promise<void>;
   onCancel: () => void;
 }
@@ -19,6 +20,7 @@ interface Props {
 export default function CounterpartyForm({
   counterparty,
   groups,
+  defaultGroupId,
   onSave,
   onCancel,
 }: Props) {
@@ -33,7 +35,7 @@ export default function CounterpartyForm({
     isBuyer: false,
     isSeller: false,
     priceTypeId: "",
-    groupId: "",
+    groupId: defaultGroupId || "",
     defaultSalesType: "Готівковий",
     organizationId: "",
     territoryId: "",
@@ -77,9 +79,11 @@ export default function CounterpartyForm({
   useEffect(() => {
     if (counterparty) {
       setFormData(counterparty);
+    } else if (defaultGroupId) {
+      setFormData((prev) => ({ ...prev, groupId: prev.groupId || defaultGroupId }));
     }
     loadData();
-  }, [counterparty]);
+  }, [counterparty, defaultGroupId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

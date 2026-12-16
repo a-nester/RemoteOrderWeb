@@ -1,18 +1,20 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { Counterparty, CounterpartyGroup } from "../../types/counterparty";
 import { CounterpartyService } from "../../services/counterparty.service";
 import CounterpartyForm from "./CounterpartyForm";
-import { Plus, UserPlus, Folder, ArrowLeft } from "lucide-react";
+import { Plus, UserPlus, Folder, ArrowLeft, ChevronRight, CornerLeftUp, Home } from "lucide-react";
 
 export default function Counterparties() {
   const { t } = useTranslation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [counterparties, setCounterparties] = useState<Counterparty[]>([]);
   const [groups, setGroups] = useState<CounterpartyGroup[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Navigation State
-  const [currentGroupId, setCurrentGroupId] = useState<string | null>(null);
+  // Navigation State synced with URL (?groupId=...) so browser Back/Forward works too
+  const rawGroupId = searchParams.get("groupId");
 
   // UI State
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -81,6 +83,51 @@ export default function Counterparties() {
     }
   };
 
+  const groupsById = useMemo(() => {
+    const map = new Map<string, CounterpartyGroup>();
+    groups.forEach((g) => map.set(g.id, g));
+    return map;
+  }, [groups]);
+
+  // Resolve active group safely (fall back to root if groupId is invalid/deleted)
+  const currentGroup = useMemo(() => {
+    if (!rawGroupId) return null;
+    return groupsById.get(rawGroupId) || null;
+  }, [rawGroupId, groupsById]);
+
+  const currentGroupId = currentGroup ? currentGroup.id : null;
+
+  // Build breadcrumb path from root down to currentGroup (with cycle protection)
+  const breadcrumbs = useMemo(() => {
+    const path: CounterpartyGroup[] = [];
+    const visited = new Set<string>();
+    let cursor: CounterpartyGroup | null | undefined = currentGroup;
+    while (cursor && !visited.has(cursor.id)) {
+      visited.add(cursor.id);
+      path.unshift(cursor);
+      cursor = cursor.parentId ? groupsById.get(cursor.parentId) : null;
+    }
+    return path;
+  }, [currentGroup, groupsById]);
+
+  const navigateToGroup = (groupId: string | null) => {
+    if (groupId === currentGroupId) return;
+    if (groupId) {
+      setSearchParams({ groupId });
+    } else {
+      setSearchParams({});
+    }
+  };
+
+  const handleNavigateUp = () => {
+    if (!currentGroup) return;
+    const parentId =
+      currentGroup.parentId && groupsById.has(currentGroup.parentId)
+        ? currentGroup.parentId
+        : null;
+    navigateToGroup(parentId);
+  };
+
   const filteredCounterparties = counterparties.filter((cp) =>
     currentGroupId ? cp.groupId === currentGroupId : !cp.groupId,
   );
@@ -89,49 +136,92 @@ export default function Counterparties() {
     ? groups.filter((g) => g.parentId === currentGroupId)
     : groups.filter((g) => !g.parentId);
 
-  const currentGroup = currentGroupId
-    ? groups.find((g) => g.id === currentGroupId)
-    : null;
+  const getGroupChildrenCount = (groupId: string) => {
+    const subGroups = groups.filter((g) => g.parentId === groupId).length;
+    const directItems = counterparties.filter((cp) => cp.groupId === groupId).length;
+    return subGroups + directItems;
+  };
 
   if (loading) return <div>{t("common.loading")}</div>;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-4 shadow rounded-lg sticky top-0 z-10 dark:bg-gray-800">
-        <div className="flex items-center gap-4">
-          {currentGroupId && (
+      <div className="flex flex-col gap-3 bg-white p-4 shadow rounded-lg sticky top-0 z-10 dark:bg-gray-800">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            {currentGroupId && (
+              <button
+                onClick={handleNavigateUp}
+                title="На рівень вище"
+                className="p-2 hover:bg-gray-100 rounded-full dark:hover:bg-gray-700 shrink-0"
+              >
+                <ArrowLeft
+                  size={20}
+                  className="text-gray-600 dark:text-gray-300"
+                />
+              </button>
+            )}
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-white truncate">
+              {currentGroup
+                ? currentGroup.name
+                : t("menu.counterparties", "Counterparties")}
+            </h1>
+          </div>
+          <div className="flex flex-wrap gap-2 w-full md:w-auto">
             <button
-              onClick={() => setCurrentGroupId(null)}
-              className="p-2 hover:bg-gray-100 rounded-full dark:hover:bg-gray-700"
+              onClick={() => setIsGroupModalOpen(true)}
+              className="flex items-center justify-center flex-1 md:flex-none gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-200"
             >
-              <ArrowLeft
-                size={20}
-                className="text-gray-600 dark:text-gray-300"
-              />
+              <Plus size={18} />
+              Додати групу
             </button>
-          )}
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-            {currentGroupId
-              ? currentGroup?.name
-              : t("menu.counterparties", "Counterparties")}
-          </h1>
+            <button
+              onClick={handleCreateCounterparty}
+              className="flex items-center justify-center flex-1 md:flex-none gap-2 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+            >
+              <UserPlus size={18} />
+              {t("common.add")} {t("menu.counterparties", "Counterparty")}
+            </button>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2 w-full md:w-auto">
-          <button
-            onClick={() => setIsGroupModalOpen(true)}
-            className="flex items-center justify-center flex-1 md:flex-none gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-200"
+
+        {/* Breadcrumbs navigation */}
+        {breadcrumbs.length > 0 && (
+          <nav
+            aria-label="Breadcrumb"
+            className="flex items-center flex-wrap gap-1 text-sm text-gray-500 dark:text-gray-400 pt-1 border-t border-gray-100 dark:border-gray-700"
           >
-            <Plus size={18} />
-            Додати групу
-          </button>
-          <button
-            onClick={handleCreateCounterparty}
-            className="flex items-center justify-center flex-1 md:flex-none gap-2 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-          >
-            <UserPlus size={18} />
-            {t("common.add")} {t("menu.counterparties", "Counterparty")}
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={() => navigateToGroup(null)}
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white transition-colors"
+            >
+              <Home size={14} />
+              <span>{t("menu.counterparties", "Контрагенти")}</span>
+            </button>
+            {breadcrumbs.map((crumb, idx) => {
+              const isLast = idx === breadcrumbs.length - 1;
+              return (
+                <div key={crumb.id} className="inline-flex items-center gap-1">
+                  <ChevronRight size={14} className="text-gray-400 shrink-0" />
+                  {isLast ? (
+                    <span className="px-1.5 py-0.5 font-semibold text-gray-900 dark:text-white">
+                      {crumb.name}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => navigateToGroup(crumb.id)}
+                      className="px-1.5 py-0.5 rounded hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white transition-colors"
+                    >
+                      {crumb.name}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </nav>
+        )}
       </div>
 
       <div className="bg-white dark:bg-gray-800 shadow rounded-lg overflow-x-auto">
@@ -159,24 +249,57 @@ export default function Counterparties() {
             </tr>
           </thead>
           <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-            {/* Render Subgroups */}
-            {currentGroups.map((group) => (
+            {/* Go Up One Level Row */}
+            {currentGroupId && (
               <tr
-                key={`group-${group.id}`}
-                className="hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer"
-                onClick={() => setCurrentGroupId(group.id)}
+                className="bg-gray-50/70 dark:bg-gray-800/70 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
+                onClick={handleNavigateUp}
               >
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="flex items-center">
-                    <Folder className="h-5 w-5 text-yellow-500 mr-3" />
-                    <div className="text-sm font-medium text-gray-900 dark:text-white">
-                      {group.name}
-                    </div>
+                <td className="px-6 py-3 whitespace-nowrap" colSpan={6}>
+                  <div className="flex items-center text-sm font-medium text-gray-600 dark:text-gray-300">
+                    <CornerLeftUp className="h-4 w-4 mr-3 text-gray-500 dark:text-gray-400" />
+                    <span>.. (На рівень вище)</span>
                   </div>
                 </td>
-                <td colSpan={5}></td>
               </tr>
-            ))}
+            )}
+
+            {/* Render Subgroups */}
+            {currentGroups.map((group) => {
+              const count = getGroupChildrenCount(group.id);
+              return (
+                <tr
+                  key={`group-${group.id}`}
+                  className="hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer"
+                  onClick={() => navigateToGroup(group.id)}
+                >
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="flex items-center">
+                      <Folder className="h-5 w-5 text-yellow-500 mr-3 shrink-0" />
+                      <div className="text-sm font-medium text-gray-900 dark:text-white">
+                        {group.name}
+                      </div>
+                      <span className="ml-2 text-xs text-gray-400 dark:text-gray-500">
+                        ({count})
+                      </span>
+                    </div>
+                  </td>
+                  <td colSpan={5}></td>
+                </tr>
+              );
+            })}
+
+            {/* Empty folder hint */}
+            {currentGroups.length === 0 && filteredCounterparties.length === 0 && (
+              <tr>
+                <td
+                  colSpan={6}
+                  className="px-6 py-8 text-center text-sm text-gray-500 dark:text-gray-400"
+                >
+                  У цій папці поки немає груп або контрагентів
+                </td>
+              </tr>
+            )}
 
             {/* Render Counterparties */}
             {filteredCounterparties.map((cp) => (
@@ -242,6 +365,7 @@ export default function Counterparties() {
         <CounterpartyForm
           counterparty={editingCounterparty}
           groups={groups}
+          defaultGroupId={editingCounterparty ? undefined : currentGroupId || undefined}
           onSave={handleSaveCounterparty}
           onCancel={() => setIsFormOpen(false)}
         />
