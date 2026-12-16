@@ -43,10 +43,13 @@ export default function RealizationCreate() {
         salesType: data.salesType,
         amount: data.amount,
         comment: data.comment,
+        priceIncludesVat: data.priceIncludesVat,
         items: data.items.map((item: any) => ({
           productId: item.productId,
           quantity: item.quantity,
           price: item.price,
+          priceNoVat: item.priceNoVat,
+          totalNoVat: item.totalNoVat,
           total: item.total,
         })),
       };

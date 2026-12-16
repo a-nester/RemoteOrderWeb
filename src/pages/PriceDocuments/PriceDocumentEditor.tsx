@@ -11,6 +11,58 @@ import type { Organization } from '../../types/organization';
 import type { PriceType } from '../../types/priceType';
 import type { Product } from '../../types/product';
 import ProductSelector from '../../components/ProductSelector';
+import { priceNoVatToWithVat, priceWithVatToNoVat, round2 } from '../../utils/vat.utils';
+
+const SyncedPriceInput = ({
+    value,
+    onChange,
+    disabled,
+    className,
+}: {
+    value: number;
+    onChange: (val: number) => void;
+    disabled: boolean;
+    className: string;
+}) => {
+    const [text, setText] = useState<string>(Number.isFinite(value) ? String(value) : '0');
+    const [focused, setFocused] = useState(false);
+
+    useEffect(() => {
+        if (!focused) {
+            setText(Number.isFinite(value) ? String(value) : '0');
+        }
+    }, [value, focused]);
+
+    return (
+        <input
+            type="number"
+            step="0.01"
+            className={className}
+            value={text}
+            disabled={disabled}
+            onFocus={() => setFocused(true)}
+            onBlur={() => {
+                setFocused(false);
+                const parsed = parseFloat(text);
+                if (!isNaN(parsed) && parsed >= 0) {
+                    const rounded = round2(parsed);
+                    onChange(rounded);
+                    setText(String(rounded));
+                } else {
+                    setText(Number.isFinite(value) ? String(value) : '0');
+                }
+            }}
+            onChange={(e) => {
+                const raw = e.target.value;
+                setText(raw);
+                const parsed = parseFloat(raw);
+                if (!isNaN(parsed) && parsed >= 0) {
+                    onChange(parsed);
+                }
+            }}
+        />
+    );
+};
 
 export default function PriceDocumentEditor() {
     const { t } = useTranslation();
@@ -149,6 +201,10 @@ export default function PriceDocumentEditor() {
         }
     };
 
+    const targetPriceType = priceTypes.find(pt => String(pt.id) === String(document.targetPriceTypeId));
+    const sourcePriceType = priceTypes.find(pt => String(pt.id) === String(document.sourcePriceTypeId));
+    const isTargetVat = Boolean(targetPriceType?.isVat);
+
     const handleApplyFormula = () => {
         const markup = document.markupPercentage;
         if (markup === undefined || markup === null || isNaN(markup)) {
@@ -157,7 +213,7 @@ export default function PriceDocumentEditor() {
         }
 
         const sourceSlug = document.sourcePriceTypeId 
-            ? priceTypes.find(pt => String(pt.id) === String(document.sourcePriceTypeId))?.slug 
+            ? sourcePriceType?.slug 
             : 'standard'; 
 
         if (!sourceSlug) {
@@ -172,8 +228,13 @@ export default function PriceDocumentEditor() {
             const product = products.find(p => p.id === item.productId);
             if (!product) return item;
 
-            const basePrice = (product.prices as any)[sourceSlug] || 0;
-            // 1. Calculate price with markup
+            const rawSourcePrice = Number((product.prices as any)[sourceSlug] || 0);
+            // If target is VAT and source is also VAT (stored net), convert source to gross so formula computes target WITH VAT as before
+            const basePrice = isTargetVat && sourcePriceType?.isVat
+                ? priceNoVatToWithVat(rawSourcePrice)
+                : rawSourcePrice;
+
+            // 1. Calculate price with markup (for VAT target, this is the target price WITH VAT per user specification)
             let newPrice = basePrice * (1 + markup / 100);
             
             // 2. Apply rounding depending on method (UP - до більшого, DOWN - до меншого)
@@ -193,9 +254,13 @@ export default function PriceDocumentEditor() {
                 }
             }
 
+            const roundedFormulaPrice = parseFloat(newPrice.toFixed(2));
+            // For VAT price types, primary stored price is WITHOUT VAT derived from formula's WITH VAT result
+            const finalStoredPrice = isTargetVat ? priceWithVatToNoVat(roundedFormulaPrice) : roundedFormulaPrice;
+
             return {
                 ...item,
-                price: parseFloat(newPrice.toFixed(2))
+                price: finalStoredPrice
             };
         });
 
@@ -350,7 +415,7 @@ export default function PriceDocumentEditor() {
                             >
                                 <option value="">{t('priceDocument.targetPriceType', 'Select Target Price Type')}</option>
                                 {priceTypes.map(pt => (
-                                    <option key={pt.id} value={pt.id}>{pt.name}</option>
+                                    <option key={pt.id} value={pt.id}>{pt.name}{pt.isVat ? ' (з ПДВ)' : ''}</option>
                                 ))}
                             </select>
                         </div>
@@ -365,7 +430,7 @@ export default function PriceDocumentEditor() {
                             >
                                 <option value="">{t('priceDocument.sourcePriceType', 'Select Source Price Type (Optional)')}</option>
                                 {priceTypes.map(pt => (
-                                    <option key={pt.id} value={pt.id}>{pt.name}</option>
+                                    <option key={pt.id} value={pt.id}>{pt.name}{pt.isVat ? ' (з ПДВ)' : ''}</option>
                                 ))}
                             </select>
                         </div>
@@ -467,11 +532,19 @@ export default function PriceDocumentEditor() {
                                         </span>
                                     </th>
                                     <th className="px-2 sm:px-4 py-2 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
-                                        {t('priceDocument.targetPrice', 'Target Price')} <br/>
+                                        {isTargetVat ? 'Ціна без ПДВ' : t('priceDocument.targetPrice', 'Target Price')} <br/>
                                         <span className="text-[10px] normal-case">
-                                            ({document.targetPriceTypeId ? priceTypes.find(pt => pt.id === document.targetPriceTypeId)?.name : 'Target'})
+                                            ({targetPriceType ? targetPriceType.name : 'Target'}{isTargetVat ? ' · основна' : ''})
                                         </span>
                                     </th>
+                                    {isTargetVat && (
+                                        <th className="px-2 sm:px-4 py-2 text-right text-xs font-medium text-purple-600 dark:text-purple-400 uppercase">
+                                            Ціна з ПДВ <br/>
+                                            <span className="text-[10px] normal-case">
+                                                (× 1.2)
+                                            </span>
+                                        </th>
+                                    )}
                                     <th className="px-2 sm:px-4 py-2 w-10"></th>
                                 </tr>
                             </thead>
@@ -485,18 +558,22 @@ export default function PriceDocumentEditor() {
                                         return acc;
                                     }, {} as Record<string, any[]>);
 
+                                    const totalCols = isTargetVat ? 5 : 4;
+
                                     return Object.keys(groupedItems).sort().map(category => (
                                         <React.Fragment key={category}>
                                             <tr className="bg-gray-100 dark:bg-gray-700">
-                                                <td colSpan={4} className="px-3 sm:px-4 py-1 text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase">
+                                                <td colSpan={totalCols} className="px-3 sm:px-4 py-1 text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase">
                                                     {category}
                                                 </td>
                                             </tr>
                                             {groupedItems[category].sort((a,b) => (a.product?.name || '').localeCompare(b.product?.name || '')).map(({ item, originalIndex, product }) => {
                                                 const sourceSlug = document.sourcePriceTypeId 
-                                                    ? priceTypes.find(pt => String(pt.id) === String(document.sourcePriceTypeId))?.slug 
+                                                    ? sourcePriceType?.slug 
                                                     : 'standard';
                                                 const basePrice = product ? (product.prices as any)[sourceSlug || 'standard'] : 0;
+                                                const itemPriceNoVat = Number(item.price || 0);
+                                                const itemPriceWithVat = priceNoVatToWithVat(itemPriceNoVat);
 
                                                 return (
                                                     <tr key={originalIndex}>
@@ -508,14 +585,23 @@ export default function PriceDocumentEditor() {
                                                             {basePrice ? Number(basePrice).toFixed(2) : '-'}
                                                         </td>
                                                         <td className="px-2 sm:px-4 py-2 text-sm text-right">
-                                                            <input
-                                                                type="number"
+                                                            <SyncedPriceInput
                                                                 className="w-16 sm:w-24 text-right border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 text-sm py-1 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                                                                value={item.price}
-                                                                onChange={e => handleUpdateItemPrice(originalIndex, parseFloat(e.target.value))}
+                                                                value={itemPriceNoVat}
+                                                                onChange={(val) => handleUpdateItemPrice(originalIndex, round2(val))}
                                                                 disabled={!isEditing}
                                                             />
                                                         </td>
+                                                        {isTargetVat && (
+                                                            <td className="px-2 sm:px-4 py-2 text-sm text-right">
+                                                                <SyncedPriceInput
+                                                                    className="w-16 sm:w-24 text-right border-purple-300 dark:border-purple-600 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 text-sm py-1 bg-purple-50/50 dark:bg-purple-900/20 text-purple-900 dark:text-purple-200 font-medium"
+                                                                    value={itemPriceWithVat}
+                                                                    onChange={(val) => handleUpdateItemPrice(originalIndex, priceWithVatToNoVat(val))}
+                                                                    disabled={!isEditing}
+                                                                />
+                                                            </td>
+                                                        )}
                                                         <td className="px-2 sm:px-4 py-2 text-center">
                                                             {isEditing && (
                                                                 <button onClick={() => handleRemoveItem(originalIndex)} className="text-red-600 hover:text-red-900 p-1">
@@ -531,7 +617,7 @@ export default function PriceDocumentEditor() {
                                 })()}
                                 {(document.items || []).length === 0 && (
                                     <tr>
-                                        <td colSpan={4} className="px-4 py-8 text-center text-gray-500 text-sm">
+                                        <td colSpan={isTargetVat ? 5 : 4} className="px-4 py-8 text-center text-gray-500 text-sm">
                                             {t('common.noData', 'No data found')}
                                         </td>
                                     </tr>

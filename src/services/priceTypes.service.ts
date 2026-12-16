@@ -6,7 +6,7 @@ import { useAuthStore } from "../store/auth.store";
 const ADMIN_API_URL = `${API_URL}/admin`;
 
 export const PriceTypesService = {
-    async create(data: { name: string, slug: string, currency: string }): Promise<PriceType> {
+    async create(data: { name: string, slug: string, currency: string, isVat?: boolean }): Promise<PriceType> {
         const token = useAuthStore.getState().token;
         const headers = token ? { Authorization: `Bearer ${token}` } : {};
 
@@ -19,7 +19,7 @@ export const PriceTypesService = {
         }
     },
 
-    async update(id: string, data: { name: string, slug: string, currency: string }): Promise<PriceType> {
+    async update(id: string, data: { name: string, slug: string, currency: string, isVat?: boolean }): Promise<PriceType> {
         const token = useAuthStore.getState().token;
         const headers = token ? { Authorization: `Bearer ${token}` } : {};
 
@@ -30,6 +30,18 @@ export const PriceTypesService = {
             console.error("Error updating price type:", error);
             throw error;
         }
+    },
+
+    async convertToNetVat(id: string, force = false): Promise<{ success: boolean; updatedCount: number; priceType: PriceType }> {
+        const token = useAuthStore.getState().token;
+        const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
+        const response = await axios.post(
+            `${ADMIN_API_URL}/price-types/${id}/convert-to-net-vat`,
+            { force },
+            { headers }
+        );
+        return response.data;
     },
 
     async fetchPriceTypes(): Promise<PriceType[]> {
@@ -49,6 +61,8 @@ export const PriceTypesService = {
                 name: item.name,
                 slug: item.slug,
                 currency: item.currency,
+                isVat: Boolean(item.isVat),
+                vatConvertedAt: item.vatConvertedAt || null,
                 createdAt: new Date(item.createdAt || Date.now()).getTime(),
                 updatedAt: new Date(item.updatedAt || Date.now()).getTime(),
                 isDeleted: !!item.deleted || !!item.isDeleted,

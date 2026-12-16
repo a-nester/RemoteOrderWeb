@@ -29,6 +29,7 @@ import {
   exportOfficialDocsExcel,
   type OfficialDocExportMode,
 } from "../../utils/officialDocsExport";
+import { getRealizationVatBreakdown } from "../../utils/vat.utils";
 import { useAuthStore } from "../../store/auth.store";
 
 export default function RealizationDetails() {
@@ -984,54 +985,105 @@ export default function RealizationDetails() {
           </div>
         </div>
 
-        <table className="min-w-full mb-8">
-          <thead>
-            <tr className="border-b border-gray-200 dark:border-gray-700">
-              <th className="py-2 text-left text-gray-600 dark:text-gray-400">
-                #
-              </th>
-              <th className="py-2 text-left text-gray-600 dark:text-gray-400">
-                {t("common.item", "Item")}
-              </th>
-              <th className="py-2 text-right text-gray-600 dark:text-gray-400">
-                {t("print.qty", "Qty")}
-              </th>
-              <th className="py-2 text-right text-gray-600 dark:text-gray-400">
-                {t("print.price", "Price")}
-              </th>
-              <th className="py-2 text-right text-gray-600 dark:text-gray-400">
-                {t("common.total", "Total")}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {realization.items?.map((item, i) => (
-              <tr
-                key={i}
-                className="border-b border-gray-100 dark:border-gray-700"
-              >
-                <td className="py-2 text-gray-500">{i + 1}</td>
-                <td className="py-2 dark:text-gray-300">
-                  {item.productName || item.productId}
-                </td>
-                <td className="py-2 text-right dark:text-gray-300">
-                  {Number(item.quantity).toFixed(3)}
-                </td>
-                <td className="py-2 text-right dark:text-gray-300">
-                  {Number(item.price).toFixed(2)}
-                </td>
-                <td className="py-2 text-right dark:text-gray-300">
-                  {Number(item.total).toFixed(2)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        {(() => {
+          const isNetVat = realization.priceIncludesVat === false;
+          const screenVat = isNetVat ? getRealizationVatBreakdown(realization) : null;
+          return (
+            <>
+              <table className="min-w-full mb-8">
+                <thead>
+                  <tr className="border-b border-gray-200 dark:border-gray-700">
+                    <th className="py-2 text-left text-gray-600 dark:text-gray-400">
+                      #
+                    </th>
+                    <th className="py-2 text-left text-gray-600 dark:text-gray-400">
+                      {t("common.item", "Item")}
+                    </th>
+                    <th className="py-2 text-right text-gray-600 dark:text-gray-400">
+                      {t("print.qty", "Qty")}
+                    </th>
+                    <th className="py-2 text-right text-gray-600 dark:text-gray-400">
+                      {isNetVat ? "Ціна без ПДВ" : t("print.price", "Price")}
+                    </th>
+                    {isNetVat && (
+                      <th className="py-2 text-right text-purple-600 dark:text-purple-400">
+                        Ціна з ПДВ
+                      </th>
+                    )}
+                    <th className="py-2 text-right text-gray-600 dark:text-gray-400">
+                      {isNetVat ? "Сума без ПДВ" : t("common.total", "Total")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {isNetVat && screenVat
+                    ? screenVat.lines.map(({ item, qty, priceNoVat, priceWithVat, sumNoVat }, i) => (
+                        <tr
+                          key={i}
+                          className="border-b border-gray-100 dark:border-gray-700"
+                        >
+                          <td className="py-2 text-gray-500">{i + 1}</td>
+                          <td className="py-2 dark:text-gray-300">
+                            {item.productName || item.productId}
+                          </td>
+                          <td className="py-2 text-right dark:text-gray-300">
+                            {qty.toFixed(3)}
+                          </td>
+                          <td className="py-2 text-right dark:text-gray-300">
+                            {priceNoVat.toFixed(2)}
+                          </td>
+                          <td className="py-2 text-right text-purple-700 dark:text-purple-300">
+                            {priceWithVat.toFixed(2)}
+                          </td>
+                          <td className="py-2 text-right dark:text-gray-300">
+                            {sumNoVat.toFixed(2)}
+                          </td>
+                        </tr>
+                      ))
+                    : realization.items?.map((item, i) => (
+                        <tr
+                          key={i}
+                          className="border-b border-gray-100 dark:border-gray-700"
+                        >
+                          <td className="py-2 text-gray-500">{i + 1}</td>
+                          <td className="py-2 dark:text-gray-300">
+                            {item.productName || item.productId}
+                          </td>
+                          <td className="py-2 text-right dark:text-gray-300">
+                            {Number(item.quantity).toFixed(3)}
+                          </td>
+                          <td className="py-2 text-right dark:text-gray-300">
+                            {Number(item.price).toFixed(2)}
+                          </td>
+                          <td className="py-2 text-right dark:text-gray-300">
+                            {Number(item.total).toFixed(2)}
+                          </td>
+                        </tr>
+                      ))}
+                </tbody>
+              </table>
 
-        <div className="text-right font-bold text-xl dark:text-white mb-4">
-          {t("print.total", "Total")}: {Number(realization.amount).toFixed(2)}{" "}
-          {realization.currency}
-        </div>
+              {isNetVat && screenVat ? (
+                <div className="text-right space-y-1 mb-4">
+                  <div className="text-sm text-gray-600 dark:text-gray-300">
+                    Разом без ПДВ: <span className="font-semibold dark:text-white">{screenVat.totalWithoutVat.toFixed(2)} {realization.currency}</span>
+                  </div>
+                  <div className="text-sm text-purple-700 dark:text-purple-300">
+                    ПДВ (20%): <span className="font-semibold">{screenVat.vatAmount.toFixed(2)} {realization.currency}</span>
+                  </div>
+                  <div className="font-bold text-xl dark:text-white">
+                    Всього з ПДВ: {screenVat.totalWithVat.toFixed(2)} {realization.currency}
+                  </div>
+                </div>
+              ) : (
+                <div className="text-right font-bold text-xl dark:text-white mb-4">
+                  {t("print.total", "Total")}: {Number(realization.amount).toFixed(2)}{" "}
+                  {realization.currency}
+                </div>
+              )}
+            </>
+          );
+        })()}
         <div className="border-t pt-4 text-sm text-gray-500 dark:text-gray-400">
           <p>
             {t("print.totalSum", "Total sum")}:{" "}
@@ -1042,10 +1094,11 @@ export default function RealizationDetails() {
 
       {/* Print Mode (Aesthetic Ukrainian Realization Invoice Layout) */}
       {realization && (() => {
-        const isVat = realization.salesType === 'з ПДВ';
-        const totalAmount = Number(realization.amount || 0);
-        const amountWithoutVat = isVat ? totalAmount / 1.2 : totalAmount;
-        const vatAmount = isVat ? totalAmount - amountWithoutVat : 0;
+        const isVat = realization.salesType === 'з ПДВ' || realization.priceIncludesVat === false;
+        const vatBreakdown = getRealizationVatBreakdown(realization);
+        const totalAmount = isVat ? vatBreakdown.totalWithVat : Number(realization.amount || 0);
+        const amountWithoutVat = isVat ? vatBreakdown.totalWithoutVat : totalAmount;
+        const vatAmount = isVat ? vatBreakdown.vatAmount : 0;
 
         // Director & location helpers
         const directorName = organization?.fullDetails?.trim() || '';
@@ -1155,9 +1208,9 @@ export default function RealizationDetails() {
                 </tr>
               </thead>
               <tbody>
-                {(realization.items || []).map((item: any, index: number) => {
-                  const itemPrice = isVat ? Number(item.price || 0) / 1.2 : Number(item.price || 0);
-                  const itemTotal = isVat ? Number(item.total || 0) / 1.2 : Number(item.total || 0);
+                {vatBreakdown.lines.map(({ item, qty, priceNoVat, sumNoVat }, index: number) => {
+                  const itemPrice = isVat ? priceNoVat : Number(item.price || 0);
+                  const itemTotal = isVat ? sumNoVat : Number(item.total || 0);
 
                   return (
                     <tr key={index}>
@@ -1171,7 +1224,7 @@ export default function RealizationDetails() {
                         {item.unit || "кг"}
                       </td>
                       <td className="border border-black p-1 text-right">
-                        {Number(item.quantity).toFixed(3)}
+                        {qty.toFixed(3)}
                       </td>
                       <td className="border border-black p-1 text-right">
                         {itemPrice.toFixed(2)}

@@ -34,7 +34,8 @@ const mapOrder = (apiOrder: any): Order => {
         items: items,
         isDeleted: apiOrder.isDeleted,
         comment: apiOrder.comment,
-        docNumber: apiOrder.docNumber
+        docNumber: apiOrder.docNumber,
+        priceIncludesVat: apiOrder.priceIncludesVat !== false,
     };
 };
 

@@ -3,6 +3,7 @@ import type { Product } from '../types/product';
 import type { Counterparty } from '../types/counterparty';
 import type { ActiveClientDiscount } from '../types/clientPriceDocument';
 import { getEffectiveProductPrice } from './price.utils';
+import { priceNoVatToWithVat } from './vat.utils';
 
 export const generateExcelPriceList = (
   products: Product[],
@@ -10,7 +11,8 @@ export const generateExcelPriceList = (
   _priceTypeName?: string,
   allowedCategories?: string[],
   counterparty?: Counterparty | null,
-  activeDiscounts?: Record<string, ActiveClientDiscount | number>
+  activeDiscounts?: Record<string, ActiveClientDiscount | number>,
+  isVatPriceType?: boolean
 ) => {
   const wb = XLSX.utils.book_new();
   const date = new Date().toLocaleDateString('uk-UA');
@@ -82,8 +84,8 @@ export const generateExcelPriceList = (
     return a.localeCompare(b);
   });
 
-  // Determine Price Column Header based on Counterparty defaultSalesType ("з ПДВ")
-  const isVat = counterparty?.defaultSalesType?.trim().toLowerCase() === 'з пдв';
+  // Determine Price Column Header based on PriceType.isVat or Counterparty defaultSalesType ("з ПДВ")
+  const isVat = Boolean(isVatPriceType) || counterparty?.defaultSalesType?.trim().toLowerCase() === 'з пдв';
   const priceColumnHeader = isVat ? 'Ціна,\nгрн/кг/шт\nз ПДВ' : 'Ціна,\nгрн/кг/шт\nбез ПДВ';
 
   // Create Data Array
@@ -136,7 +138,9 @@ export const generateExcelPriceList = (
     items.forEach((p) => {
       const inBoxText = p.inBox ? `${p.inBox} ${p.unit || 'шт'}` : '';
       const { price } = getEffectiveProductPrice(p, priceType, activeDiscounts);
-      const priceStr = Number(price).toFixed(2);
+      // If price type stores net-of-VAT prices, display the VAT-inclusive price in the price list
+      const displayPrice = isVatPriceType ? priceNoVatToWithVat(price) : Number(price);
+      const priceStr = Number(displayPrice).toFixed(2);
 
       sheetData.push([
         { v: itemIndex++, s: cellStyleCenter },

@@ -11,6 +11,7 @@ import {
     formatCommaNumber,
     DEFAULT_VAT_SUPPLIER,
 } from '../../utils/officialDocHelpers';
+import { getRealizationVatBreakdown } from '../../utils/vat.utils';
 
 export default function OfficialInvoicePrint() {
     const { id } = useParams<{ id: string }>();
@@ -94,9 +95,8 @@ export default function OfficialInvoicePrint() {
         : DEFAULT_VAT_SUPPLIER.directorInvoice;
 
     const officialNumber = realization.accountingNumber?.trim() || realization.number;
-    const totalWithVat = Number(realization.amount || 0);
-    const totalWithoutVat = Math.round((totalWithVat / 1.2) * 100) / 100;
-    const vatAmount = Math.round((totalWithVat - totalWithoutVat) * 100) / 100;
+    const vatBreakdown = getRealizationVatBreakdown(realization);
+    const { totalWithVat, totalWithoutVat, vatAmount } = vatBreakdown;
 
     return (
         <div className="bg-white text-black min-h-screen">
@@ -252,11 +252,7 @@ export default function OfficialInvoicePrint() {
                         </tr>
                     </thead>
                     <tbody>
-                        {(realization.items || []).map((item, idx) => {
-                            const qty = Number(item.quantity || 0);
-                            const priceNoVat = Number(item.price || 0) / 1.2;
-                            const sumNoVat = Number(item.total || 0) / 1.2;
-                            return (
+                        {vatBreakdown.lines.map(({ item, qty, priceNoVat, sumNoVat }, idx) => (
                                 <tr key={item.id || idx}>
                                     <td className="border border-black px-1 py-0.5 text-right align-top">
                                         {idx + 1}
@@ -277,8 +273,7 @@ export default function OfficialInvoicePrint() {
                                         {formatCommaNumber(sumNoVat, 2)}
                                     </td>
                                 </tr>
-                            );
-                        })}
+                            ))}
 
                         {/* Totals Rows (matching 1834.xls: label in col 5, bordered value in col 6) */}
                         <tr>

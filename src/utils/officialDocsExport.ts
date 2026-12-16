@@ -13,6 +13,7 @@ import {
     getTemperatureRegime,
     DEFAULT_VAT_SUPPLIER,
 } from './officialDocHelpers';
+import { getRealizationVatBreakdown, type RealizationLineBreakdown } from './vat.utils';
 
 export type OfficialDocExportMode = 'both' | 'official' | 'ttn';
 
@@ -54,6 +55,7 @@ interface ComputedOfficialData {
     vatAmount: number;
     totalWords: string;
     totalPlacesWords: string;
+    lines: RealizationLineBreakdown[];
 }
 
 function computeOfficialData(realization: Realization, organization: Organization | null): ComputedOfficialData {
@@ -122,9 +124,8 @@ function computeOfficialData(realization: Realization, organization: Organizatio
 
     const items = realization.items || [];
     const totalPlaces = items.reduce((sum, it) => sum + Number(it.quantity || 0), 0);
-    const totalWithVat = Number(realization.amount || 0);
-    const totalWithoutVat = Math.round((totalWithVat / 1.2) * 100) / 100;
-    const vatAmount = Math.round((totalWithVat - totalWithoutVat) * 100) / 100;
+    const vatBreakdown = getRealizationVatBreakdown(realization);
+    const { totalWithVat, totalWithoutVat, vatAmount, lines } = vatBreakdown;
 
     return {
         supplierName,
@@ -164,6 +165,7 @@ function computeOfficialData(realization: Realization, organization: Organizatio
         vatAmount,
         totalWords: numberToWordsUk(totalWithVat),
         totalPlacesWords: integerToWordsUk(totalPlaces),
+        lines,
     };
 }
 
@@ -185,12 +187,9 @@ function escapeHtml(text: string | number | null | undefined): string {
 // Avoids Tailwind v4 oklch() incompatibilities and dark-mode bleed.
 // ============================================================================
 
-function buildOfficialInvoiceHtml(realization: Realization, data: ComputedOfficialData): string {
-    const rowsHtml = (realization.items || [])
-        .map((item, idx) => {
-            const qty = Number(item.quantity || 0);
-            const priceNoVat = Number(item.price || 0) / 1.2;
-            const sumNoVat = Number(item.total || 0) / 1.2;
+function buildOfficialInvoiceHtml(_realization: Realization, data: ComputedOfficialData): string {
+    const rowsHtml = data.lines
+        .map(({ item, qty, priceNoVat, sumNoVat }, idx) => {
             const productOfficialName = item.officialName?.trim() || '';
             return `
                 <tr>
@@ -653,11 +652,9 @@ function buildTtnPage1Html(data: ComputedOfficialData): string {
 </html>`;
 }
 
-function buildTtnPage2Html(realization: Realization, data: ComputedOfficialData): string {
-    const cargoRowsHtml = (realization.items || [])
-        .map((item, idx) => {
-            const priceNoVat = Number(item.price || 0) / 1.2;
-            const totalItemWithVat = Number(item.total || 0);
+function buildTtnPage2Html(_realization: Realization, data: ComputedOfficialData): string {
+    const cargoRowsHtml = data.lines
+        .map(({ item, priceNoVat, sumWithVat }, idx) => {
             const productOfficialName = item.officialName?.trim() || '';
             return `
                 <tr>
@@ -669,7 +666,7 @@ function buildTtnPage2Html(realization: Realization, data: ComputedOfficialData)
                     <td class="cell center">${escapeHtml(item.unit || 'шт')}</td>
                     <td class="cell right nowrap">${escapeHtml(formatTtnQuantity(item.quantity))}</td>
                     <td class="cell right nowrap">${escapeHtml(formatCommaNumber(priceNoVat, 2))}</td>
-                    <td class="cell right nowrap">${escapeHtml(formatCommaNumber(totalItemWithVat, 2))}</td>
+                    <td class="cell right nowrap">${escapeHtml(formatCommaNumber(sumWithVat, 2))}</td>
                     <td class="cell left">ящ.</td>
                     <td class="cell left">${escapeHtml(data.accompanyingDoc)}</td>
                     <td class="cell right">0</td>
@@ -1032,7 +1029,7 @@ function styleRange(
     }
 }
 
-function buildOfficialInvoiceSheet(realization: Realization, data: ComputedOfficialData): XLSX.WorkSheet {
+function buildOfficialInvoiceSheet(_realization: Realization, data: ComputedOfficialData): XLSX.WorkSheet {
     const rows: any[][] = [];
     const merges: XLSX.Range[] = [];
     const rowHeights: Array<{ hpt?: number }> = [];
@@ -1082,12 +1079,9 @@ function buildOfficialInvoiceSheet(realization: Realization, data: ComputedOffic
     rowHeights.push({ hpt: 22 });
 
     // Items
-    const items = realization.items || [];
+    const items = data.lines;
     const rItemsStart = rows.length;
-    items.forEach((item, idx) => {
-        const qty = Number(item.quantity || 0);
-        const priceNoVat = Number(item.price || 0) / 1.2;
-        const sumNoVat = Number(item.total || 0) / 1.2;
+    items.forEach(({ item, qty, priceNoVat, sumNoVat }, idx) => {
         const productOfficialName = item.officialName?.trim() || '';
         rows.push([
             idx + 1,
@@ -1499,7 +1493,7 @@ function buildTtnPage1Sheet(data: ComputedOfficialData): XLSX.WorkSheet {
     return ws;
 }
 
-function buildTtnPage2Sheet(realization: Realization, data: ComputedOfficialData): XLSX.WorkSheet {
+function buildTtnPage2Sheet(_realization: Realization, data: ComputedOfficialData): XLSX.WorkSheet {
     const rows: any[][] = [];
     const merges: XLSX.Range[] = [];
     const rowHeights: Array<{ hpt?: number }> = [];
@@ -1537,11 +1531,9 @@ function buildTtnPage2Sheet(realization: Realization, data: ComputedOfficialData
     const rCargoNums = pushRow(['1', '2', '3', '4', '', '5', '6', '7', '8', '9', '10', '11'], 15);
 
     // Cargo items
-    const items = realization.items || [];
+    const items = data.lines;
     const rCargoStart = rows.length;
-    items.forEach((item, idx) => {
-        const priceNoVat = Number(item.price || 0) / 1.2;
-        const totalItemWithVat = Number(item.total || 0);
+    items.forEach(({ item, priceNoVat, sumWithVat }, idx) => {
         const productOfficialName = item.officialName?.trim() || '';
         const estLines = Math.max(1, Math.ceil(productOfficialName.length / 32));
         pushRow([
@@ -1553,7 +1545,7 @@ function buildTtnPage2Sheet(realization: Realization, data: ComputedOfficialData
             item.unit || 'шт',
             formatTtnQuantity(item.quantity),
             formatCommaNumber(priceNoVat, 2),
-            formatCommaNumber(totalItemWithVat, 2),
+            formatCommaNumber(sumWithVat, 2),
             'ящ.',
             data.accompanyingDoc,
             '0',

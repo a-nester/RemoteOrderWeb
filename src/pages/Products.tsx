@@ -133,9 +133,11 @@ function ProductsContent() {
     counterparty?: Counterparty | null,
     activeDiscounts?: Record<string, ActiveClientDiscount>
   ) => {
+    const matchedPt = priceTypes.find(pt => pt.slug === priceTypeId || pt.id === priceTypeId);
     const priceTypeName = priceTypeId === 'standard' 
       ? 'Standard' 
-      : priceTypes.find(pt => pt.slug === priceTypeId || pt.id === priceTypeId)?.name || priceTypeId;
+      : matchedPt?.name || priceTypeId;
+    const isVatPriceType = Boolean(matchedPt?.isVat);
 
     // Filter products by selected categories if active
     const productsForPriceList = selectedCategories.length > 0
@@ -149,7 +151,8 @@ function ProductsContent() {
         priceTypeName,
         allowedCategories,
         counterparty,
-        activeDiscounts
+        activeDiscounts,
+        isVatPriceType
       );
     } else {
       const categoriesParam = selectedCategories.length > 0

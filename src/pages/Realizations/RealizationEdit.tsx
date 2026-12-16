@@ -44,11 +44,14 @@ export default function RealizationEdit() {
         salesType: data.salesType,
         amount: data.amount,
         comment: data.comment,
+        priceIncludesVat: data.priceIncludesVat,
         items: data.items.map((item: any) => ({
           productId: item.productId,
           quantity: item.quantity,
           sellPrice: item.price, // Map 'price' back to 'sellPrice' or just use 'price' as expected by our PUT endpoint
           price: item.price,
+          priceNoVat: item.priceNoVat,
+          totalNoVat: item.totalNoVat,
           total: item.total,
         })),
       };

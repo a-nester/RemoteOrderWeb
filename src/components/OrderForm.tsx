@@ -31,6 +31,7 @@ import type { BuyerReturnItem } from "../services/buyerReturnService";
 import { ClientPriceDocumentsService } from "../services/clientPriceDocuments.service";
 import type { ActiveClientDiscount } from "../types/clientPriceDocument";
 import { getEffectiveProductPrice } from "../utils/price.utils";
+import { calculateVatDocumentTotals, priceNoVatToWithVat, round2 } from "../utils/vat.utils";
 
 interface OrderFormProps {
   initialData?: Order;
@@ -88,6 +89,9 @@ export default function OrderForm({
   );
   const [salesType, setSalesType] = useState<string>(
     (initialData as any)?.salesType || "Готівковий",
+  );
+  const [priceIncludesVat, setPriceIncludesVat] = useState<boolean>(
+    (initialData as any)?.priceIncludesVat !== false,
   );
   const [organization, setOrganization] = useState<Organization | null>(null);
   const orgSalesTypes = ["Готівковий", "р/р ФОП", "з ПДВ"];
@@ -160,6 +164,9 @@ export default function OrderForm({
         setCounterpartyId(initialData.counterpartyId || "");
         setComment(initialData.comment || "");
         setSalesType((initialData as any)?.salesType || "Готівковий");
+        setPriceIncludesVat((initialData as any)?.priceIncludesVat !== false);
+
+        const isInitNetVat = (initialData as any)?.priceIncludesVat === false;
 
         // Safe items parsing with enrichment
         const rawItems = Array.isArray(initialData.items)
@@ -175,17 +182,23 @@ export default function OrderForm({
             if (foundProduct) productName = foundProduct.name;
           }
 
+          const qty = Number(item.quantity ?? item.count ?? 0);
+          const itemPrice = isInitNetVat
+            ? Number(item.priceNoVat ?? item.price ?? 0)
+            : Number(item.price ?? 0);
+          const itemTotal = isInitNetVat
+            ? Number(item.totalNoVat ?? round2(qty * itemPrice))
+            : Number(item.total ?? 0) || round2(qty * itemPrice) || 0;
+
           return {
             ...item,
             productId,
             productName,
-            quantity: Number(item.quantity ?? item.count ?? 0),
-            price: Number(item.price ?? 0),
-            total:
-              Number(item.total ?? 0) ||
-              Number(item.quantity ?? item.count ?? 0) *
-                Number(item.price ?? 0) ||
-              0,
+            quantity: qty,
+            price: itemPrice,
+            priceNoVat: isInitNetVat ? itemPrice : undefined,
+            priceWithVat: isInitNetVat ? priceNoVatToWithVat(itemPrice) : undefined,
+            total: itemTotal,
           };
         });
         setItems(safeItems);
@@ -275,22 +288,30 @@ export default function OrderForm({
     fetchStock();
   }, [warehouseId, selectedCounterparty?.warehouseId, date, needsWarehouse]);
 
-  const priceSlug = useMemo(() => {
-    if (!selectedCounterparty?.priceTypeId) {
-      return "standard";
-    }
-
-    // Ensure ID comparison is safe (string vs string)
-    const pt = priceTypes.find(
-      (p) => String(p.id) === String(selectedCounterparty.priceTypeId),
+  const selectedPriceType = useMemo(() => {
+    if (!selectedCounterparty?.priceTypeId) return null;
+    return (
+      priceTypes.find(
+        (p) => String(p.id) === String(selectedCounterparty.priceTypeId),
+      ) || null
     );
-    return pt?.slug || "standard";
   }, [selectedCounterparty, priceTypes]);
+
+  const priceSlug = selectedPriceType?.slug || "standard";
+  const isVatPriceType = Boolean(selectedPriceType?.isVat);
+  const isNetVatMode = !priceIncludesVat;
+
+  const vatTotals = useMemo(
+    () => (isNetVatMode ? calculateVatDocumentTotals(items || []) : null),
+    [isNetVatMode, items],
+  );
 
   const totalAmount = useMemo(
     () =>
-      (items || []).reduce((sum, item) => sum + (Number(item?.total) || 0), 0),
-    [items],
+      isNetVatMode && vatTotals
+        ? vatTotals.totalWithVat
+        : (items || []).reduce((sum, item) => sum + (Number(item?.total) || 0), 0),
+    [items, isNetVatMode, vatTotals],
   );
 
   // Handlers
@@ -442,6 +463,8 @@ export default function OrderForm({
       (p) => String(p.id) === String(client?.priceTypeId),
     );
     const newSlug = pt?.slug || "standard";
+    const nextNetVat = Boolean(pt?.isVat);
+    setPriceIncludesVat(!nextNetVat);
 
     let newDiscountsMap: Record<string, ActiveClientDiscount> = {};
     try {
@@ -504,6 +527,7 @@ export default function OrderForm({
       return;
     }
 
+    setPriceIncludesVat(!isVatPriceType);
     setItems((prevItems) =>
       prevItems.map((item) => {
         const product = products.find((p) => p.id === item.productId);
@@ -518,8 +542,10 @@ export default function OrderForm({
         return {
           ...item,
           price: newPrice,
+          priceNoVat: isVatPriceType ? newPrice : undefined,
+          priceWithVat: isVatPriceType ? priceNoVatToWithVat(newPrice) : undefined,
           isPriceMissing,
-          total: Number((newPrice * item.quantity).toFixed(2)),
+          total: round2(newPrice * item.quantity),
         };
       }),
     );
@@ -559,15 +585,27 @@ export default function OrderForm({
       }
     }
 
+    const preparedItems = isNetVatMode && vatTotals
+      ? vatTotals.items.map((it) => ({
+          ...it,
+          price: it.priceNoVat,
+          priceNoVat: it.priceNoVat,
+          priceWithVat: it.priceWithVat,
+          totalNoVat: it.totalNoVat,
+          total: isRealization ? it.totalWithVat : it.totalNoVat,
+        }))
+      : items;
+
     const orderData: any = {
       // Ensure date is a valid full ISO string
       date: new Date(date).toISOString(),
       counterpartyId,
       status,
-      items,
+      items: preparedItems,
       comment,
       amount: totalAmount,
       currency,
+      priceIncludesVat: !isNetVatMode,
     };
 
     if (needsWarehouse) {
@@ -839,6 +877,8 @@ export default function OrderForm({
             currency={currency}
             onUpdateItem={handleUpdateItem}
             onRemoveItem={handleRemoveItem}
+            isNetVatMode={isNetVatMode}
+            showBothPrices={isNetVatMode}
           />
         </div>
 
@@ -863,15 +903,37 @@ export default function OrderForm({
             >
               {t("order.updatePricesButton", "🔄 Оновити ціни")}
             </button>
-            <span className="text-sm text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-              {t("common.total", "Total Amount")}
-            </span>
-            <span className="text-3xl font-bold text-gray-900 dark:text-white">
-              {(totalAmount || 0).toFixed(2)}{" "}
-              <span className="text-xl font-normal text-gray-500">
-                {currency}
-              </span>
-            </span>
+            {isNetVatMode && vatTotals ? (
+              <div className="text-right space-y-1">
+                <div className="text-sm text-gray-600 dark:text-gray-300">
+                  Разом без ПДВ: <span className="font-semibold text-gray-900 dark:text-white">{vatTotals.totalWithoutVat.toFixed(2)} {currency}</span>
+                </div>
+                <div className="text-sm text-purple-700 dark:text-purple-300">
+                  ПДВ (20%): <span className="font-semibold">{vatTotals.vatAmount.toFixed(2)} {currency}</span>
+                </div>
+                <div className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider pt-1">
+                  Всього з ПДВ
+                </div>
+                <div className="text-3xl font-bold text-gray-900 dark:text-white">
+                  {vatTotals.totalWithVat.toFixed(2)}{" "}
+                  <span className="text-xl font-normal text-gray-500">
+                    {currency}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <>
+                <span className="text-sm text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  {t("common.total", "Total Amount")}
+                </span>
+                <span className="text-3xl font-bold text-gray-900 dark:text-white">
+                  {(totalAmount || 0).toFixed(2)}{" "}
+                  <span className="text-xl font-normal text-gray-500">
+                    {currency}
+                  </span>
+                </span>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -899,6 +961,7 @@ export default function OrderForm({
         isOpen={selectedProductForQty !== null}
         onClose={() => setSelectedProductForQty(null)}
         product={selectedProductForQty}
+        isNetVatMode={isNetVatMode}
         price={(() => {
           if (!selectedProductForQty) return 0;
           return getEffectiveProductPrice(

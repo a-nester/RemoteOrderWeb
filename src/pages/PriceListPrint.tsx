@@ -4,11 +4,14 @@ import { useProductsStore } from '../store/products.store';
 import { OrganizationService } from '../services/organization.service';
 import { CounterpartyService } from '../services/counterparty.service';
 import { ClientPriceDocumentsService } from '../services/clientPriceDocuments.service';
+import { PriceTypesService } from '../services/priceTypes.service';
 import type { Organization } from '../types/organization';
 import type { Product } from '../types/product';
 import type { Counterparty } from '../types/counterparty';
 import type { ActiveClientDiscount } from '../types/clientPriceDocument';
+import type { PriceType } from '../types/priceType';
 import { getEffectiveProductPrice } from '../utils/price.utils';
+import { priceNoVatToWithVat } from '../utils/vat.utils';
 
 export default function PriceListPrint() {
     const [searchParams] = useSearchParams();
@@ -19,6 +22,7 @@ export default function PriceListPrint() {
     const { products, loadProducts } = useProductsStore();
     const [organization, setOrganization] = useState<Organization | null>(null);
     const [counterparty, setCounterparty] = useState<Counterparty | null>(null);
+    const [priceTypes, setPriceTypes] = useState<PriceType[]>([]);
     const [activeDiscounts, setActiveDiscounts] = useState<Record<string, ActiveClientDiscount>>({});
     const [loaded, setLoaded] = useState(false);
 
@@ -26,7 +30,8 @@ export default function PriceListPrint() {
         const init = async () => {
             const promises: Promise<any>[] = [
                 loadProducts().catch(console.error),
-                OrganizationService.getOrganization().then(setOrganization).catch(console.error)
+                OrganizationService.getOrganization().then(setOrganization).catch(console.error),
+                PriceTypesService.fetchPriceTypes().then(setPriceTypes).catch(console.error),
             ];
 
             if (counterpartyId) {
@@ -123,7 +128,9 @@ export default function PriceListPrint() {
     const date = new Date().toLocaleDateString('uk-UA');
     let globalIndex = 1;
 
-    const isVat = counterparty?.defaultSalesType?.trim().toLowerCase() === 'з пдв';
+    const activePriceType = priceTypes.find((pt) => pt.slug === priceTypeId || String(pt.id) === String(priceTypeId));
+    const isVatPriceType = Boolean(activePriceType?.isVat);
+    const isVat = isVatPriceType || counterparty?.defaultSalesType?.trim().toLowerCase() === 'з пдв';
     const priceColumnHeader = isVat ? 'Ціна, грн/кг/шт з ПДВ' : 'Ціна, грн/кг/шт без ПДВ';
 
     return (
@@ -168,7 +175,8 @@ export default function PriceListPrint() {
                             {group.items.map((p) => {
                                 const inBoxText = p.inBox ? `${p.inBox} ${p.unit || 'шт'}` : '';
                                 const { price } = getEffectiveProductPrice(p, priceTypeId, activeDiscounts);
-                                const priceStr = Number(price).toFixed(2);
+                                const displayPrice = isVatPriceType ? priceNoVatToWithVat(price) : Number(price);
+                                const priceStr = Number(displayPrice).toFixed(2);
                                 const isHighlighted = p.category && p.category.toLowerCase().includes('сир твердий');
 
                                 return (

@@ -14,6 +14,8 @@ export interface OrderItem {
     productName: string;
     quantity: number;
     price: number;
+    priceNoVat?: number;
+    priceWithVat?: number;
     unit: string;
     total: number;
     isPriceMissing?: boolean;
@@ -31,6 +33,7 @@ export interface Order {
     docNumber?: string;
     isDeleted?: boolean;
     comment?: string;
+    priceIncludesVat?: boolean;
     createdAt?: number | string;
     updatedAt?: number | string;
     clientId?: string;

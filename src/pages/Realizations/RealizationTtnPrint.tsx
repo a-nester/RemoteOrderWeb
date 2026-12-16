@@ -15,6 +15,7 @@ import {
     getTemperatureRegime,
     DEFAULT_VAT_SUPPLIER,
 } from '../../utils/officialDocHelpers';
+import { getRealizationVatBreakdown } from '../../utils/vat.utils';
 
 export default function RealizationTtnPrint() {
     const { id } = useParams<{ id: string }>();
@@ -118,9 +119,8 @@ export default function RealizationTtnPrint() {
 
     const items = realization.items || [];
     const totalPlaces = items.reduce((sum, it) => sum + Number(it.quantity || 0), 0);
-    const totalWithVat = Number(realization.amount || 0);
-    const totalWithoutVat = Math.round((totalWithVat / 1.2) * 100) / 100;
-    const vatAmount = Math.round((totalWithVat - totalWithoutVat) * 100) / 100;
+    const vatBreakdown = getRealizationVatBreakdown(realization);
+    const { totalWithVat, vatAmount } = vatBreakdown;
 
     const rawDirector = (realization.organizationFullDetails || organization?.fullDetails || '').trim();
     const directorTtnLine = rawDirector
@@ -484,10 +484,7 @@ export default function RealizationTtnPrint() {
                         </tr>
                     </thead>
                     <tbody>
-                        {items.map((item, idx) => {
-                            const priceNoVat = Number(item.price || 0) / 1.2;
-                            const totalItemWithVat = Number(item.total || 0);
-                            return (
+                        {vatBreakdown.lines.map(({ item, priceNoVat, sumWithVat }, idx) => (
                                 <tr key={item.id || idx}>
                                     <td className="border border-black px-1 py-1 text-center align-middle">
                                         {idx + 1}
@@ -510,7 +507,7 @@ export default function RealizationTtnPrint() {
                                         {formatCommaNumber(priceNoVat, 2)}
                                     </td>
                                     <td className="border border-black px-1 py-1 text-right align-middle whitespace-nowrap">
-                                        {formatCommaNumber(totalItemWithVat, 2)}
+                                        {formatCommaNumber(sumWithVat, 2)}
                                     </td>
                                     <td className="border border-black px-1 py-1 text-left align-middle">
                                         ящ.
@@ -522,8 +519,7 @@ export default function RealizationTtnPrint() {
                                         0
                                     </td>
                                 </tr>
-                            );
-                        })}
+                            ))}
 
                         {/* Totals Row */}
                         <tr>

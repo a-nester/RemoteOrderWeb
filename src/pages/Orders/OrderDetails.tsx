@@ -7,6 +7,7 @@ import type { Order } from "../../types/order";
 import type { Product } from "../../types/product";
 import { ArrowLeft, Printer, FileText } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { calculateVatDocumentTotals, priceNoVatToWithVat, round2 } from "../../utils/vat.utils";
 
 export default function OrderDetails() {
   const { id } = useParams<{ id: string }>();
@@ -169,43 +170,94 @@ export default function OrderDetails() {
           </p>
         </div>
 
-        <table className="min-w-full mb-8">
-          <thead>
-            <tr className="border-b border-gray-200 dark:border-gray-700">
-              <th className="py-2 text-left text-gray-600 dark:text-gray-400">
-                {t("common.item", "Item")}
-              </th>
-              {/* <th className="py-2 text-center text-gray-600 dark:text-gray-400">{t('common.quantity', 'Qty')}</th> */}
-              <th className="py-2 text-right text-gray-600 dark:text-gray-400">
-                {t("common.total", "Total")}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {order.items?.map((item: any, i: number) => (
-              <tr
-                key={i}
-                className="border-b border-gray-100 dark:border-gray-700"
-              >
-                <td className="py-2 dark:text-gray-300">
-                  {getProductName(item.productId || item.id || "unknown")}
-                  <span className="text-sm text-gray-500 ml-2">
-                    x {item.quantity || item.count}
-                  </span>
-                </td>
-                <td className="py-2 text-right dark:text-gray-300">
-                  {(
-                    Number(item.quantity || item.count || 0) *
-                    Number(item.price || 0)
-                  ).toFixed(2)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <div className="text-right font-bold text-xl dark:text-white">
-          {Number(order.amount || 0).toFixed(2)} {order.currency}
-        </div>
+        {(() => {
+          const isNetVat = order.priceIncludesVat === false;
+          const vatSummary = isNetVat
+            ? calculateVatDocumentTotals(
+                (order.items || []).map((item: any) => ({
+                  quantity: Number(item.quantity || item.count || 0),
+                  price: Number(item.priceNoVat ?? item.price ?? 0),
+                })),
+              )
+            : null;
+
+          return (
+            <>
+              <table className="min-w-full mb-8">
+                <thead>
+                  <tr className="border-b border-gray-200 dark:border-gray-700">
+                    <th className="py-2 text-left text-gray-600 dark:text-gray-400">
+                      {t("common.item", "Item")}
+                    </th>
+                    {isNetVat && (
+                      <>
+                        <th className="py-2 text-right text-gray-600 dark:text-gray-400">
+                          Ціна без ПДВ
+                        </th>
+                        <th className="py-2 text-right text-purple-600 dark:text-purple-400">
+                          Ціна з ПДВ
+                        </th>
+                      </>
+                    )}
+                    <th className="py-2 text-right text-gray-600 dark:text-gray-400">
+                      {isNetVat ? "Сума без ПДВ" : t("common.total", "Total")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {order.items?.map((item: any, i: number) => {
+                    const qty = Number(item.quantity || item.count || 0);
+                    const p = Number(item.priceNoVat ?? item.price ?? 0);
+                    const rowTotal = round2(qty * p);
+                    return (
+                      <tr
+                        key={i}
+                        className="border-b border-gray-100 dark:border-gray-700"
+                      >
+                        <td className="py-2 dark:text-gray-300">
+                          {getProductName(item.productId || item.id || "unknown")}
+                          <span className="text-sm text-gray-500 ml-2">
+                            x {qty}
+                          </span>
+                        </td>
+                        {isNetVat && (
+                          <>
+                            <td className="py-2 text-right dark:text-gray-300">
+                              {p.toFixed(2)}
+                            </td>
+                            <td className="py-2 text-right text-purple-700 dark:text-purple-300">
+                              {priceNoVatToWithVat(p).toFixed(2)}
+                            </td>
+                          </>
+                        )}
+                        <td className="py-2 text-right dark:text-gray-300">
+                          {rowTotal.toFixed(2)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              {isNetVat && vatSummary ? (
+                <div className="text-right space-y-1">
+                  <div className="text-sm text-gray-600 dark:text-gray-300">
+                    Разом без ПДВ: <span className="font-semibold dark:text-white">{vatSummary.totalWithoutVat.toFixed(2)} {order.currency}</span>
+                  </div>
+                  <div className="text-sm text-purple-700 dark:text-purple-300">
+                    ПДВ (20%): <span className="font-semibold">{vatSummary.vatAmount.toFixed(2)} {order.currency}</span>
+                  </div>
+                  <div className="font-bold text-xl dark:text-white">
+                    Всього з ПДВ: {vatSummary.totalWithVat.toFixed(2)} {order.currency}
+                  </div>
+                </div>
+              ) : (
+                <div className="text-right font-bold text-xl dark:text-white">
+                  {Number(order.amount || 0).toFixed(2)} {order.currency}
+                </div>
+              )}
+            </>
+          );
+        })()}
       </div>
 
       {/* Print Mode (Specific Layout from Reference) */}

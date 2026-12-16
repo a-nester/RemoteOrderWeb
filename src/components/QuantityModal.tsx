@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { X, Check } from "lucide-react";
 import type { Product } from "../types/product";
+import { priceNoVatToWithVat, round2 } from "../utils/vat.utils";
 
 interface QuantityModalProps {
   isOpen: boolean;
@@ -9,6 +10,7 @@ interface QuantityModalProps {
   product: Product | null;
   price: number;
   isPriceMissing?: boolean;
+  isNetVatMode?: boolean;
   stockBalance: number | null;
   onConfirm: (product: Product, quantity: number, price: number, isPriceMissing?: boolean) => void;
 }
@@ -19,6 +21,7 @@ export default function QuantityModal({
   product,
   price,
   isPriceMissing,
+  isNetVatMode = false,
   stockBalance,
   onConfirm,
 }: QuantityModalProps) {
@@ -41,7 +44,9 @@ export default function QuantityModal({
   if (!isOpen || !product) return null;
 
   const parsedQuantity = Number(quantity) || 0;
-  const total = parsedQuantity * price;
+  const total = round2(parsedQuantity * price);
+  const priceWithVat = priceNoVatToWithVat(price);
+  const totalWithVat = round2(total * 1.2);
 
   const handleConfirm = () => {
     if (parsedQuantity > 0) {
@@ -70,11 +75,16 @@ export default function QuantityModal({
           <div className="grid grid-cols-2 gap-4 text-sm bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
             <div>
               <p className="text-gray-500 dark:text-gray-400 mb-1">
-                {t("common.price", "Price")}
+                {isNetVatMode ? "Ціна без ПДВ" : t("common.price", "Price")}
               </p>
               <p className="font-semibold text-gray-900 dark:text-white">
                 {isPriceMissing ? "-" : price.toFixed(2)} ₴
               </p>
+              {isNetVatMode && !isPriceMissing && (
+                <p className="text-xs text-purple-600 dark:text-purple-400 mt-0.5">
+                  з ПДВ: {priceWithVat.toFixed(2)} ₴
+                </p>
+              )}
             </div>
             <div>
               <p className="text-gray-500 dark:text-gray-400 mb-1">Залишок</p>
@@ -126,12 +136,19 @@ export default function QuantityModal({
           {/* Total */}
           <div className="flex justify-between items-end pt-2">
             <span className="text-gray-500 dark:text-gray-400 text-sm">
-              {t("common.total", "Total Amount")}
+              {isNetVatMode ? "Сума без ПДВ" : t("common.total", "Total Amount")}
             </span>
-            <span className="text-2xl font-bold text-indigo-600 dark:text-indigo-400">
-              {isPriceMissing ? "-" : total.toFixed(2)}{" "}
-              <span className="text-sm font-normal text-gray-500">₴</span>
-            </span>
+            <div className="text-right">
+              <span className="text-2xl font-bold text-indigo-600 dark:text-indigo-400">
+                {isPriceMissing ? "-" : total.toFixed(2)}{" "}
+                <span className="text-sm font-normal text-gray-500">₴</span>
+              </span>
+              {isNetVatMode && !isPriceMissing && (
+                <div className="text-xs text-purple-600 dark:text-purple-400">
+                  з ПДВ: {totalWithVat.toFixed(2)} ₴
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
