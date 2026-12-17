@@ -12,16 +12,36 @@ const getAuthHeader = () => {
 
 const mapOrder = (apiOrder: any): Order => {
     const dateVal = apiOrder.createdAt || apiOrder.date || new Date().toISOString();
-    let items = [];
+    let rawItems: any[] = [];
     try {
         if (typeof apiOrder.items === 'string') {
-            items = JSON.parse(apiOrder.items);
+            rawItems = JSON.parse(apiOrder.items);
         } else if (Array.isArray(apiOrder.items)) {
-            items = apiOrder.items;
+            rawItems = apiOrder.items;
         }
     } catch (e) {
         console.warn("Failed to parse items", e);
     }
+
+    const items = (Array.isArray(rawItems) ? rawItems : []).map((it: any, idx: number) => {
+        const qty = Number(it?.quantity ?? it?.count ?? 0);
+        const price = Number(it?.price ?? 0);
+        const total =
+            it?.total !== undefined && it?.total !== null
+                ? Number(it.total)
+                : Math.round(qty * price * 100) / 100;
+        const productId = it?.productId || it?.id || '';
+        return {
+            ...it,
+            id: it?.id || productId || `item-${idx}`,
+            productId,
+            productName: it?.productName || it?.name || '',
+            unit: it?.unit || '',
+            quantity: Number.isFinite(qty) ? qty : 0,
+            price: Number.isFinite(price) ? price : 0,
+            total: Number.isFinite(total) ? total : 0,
+        };
+    });
 
     return {
         id: apiOrder.id,

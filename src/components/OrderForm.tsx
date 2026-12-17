@@ -81,9 +81,30 @@ export default function OrderForm({
     initialData?.counterpartyId || "",
   );
   const [comment, setComment] = useState(initialData?.comment || "");
-  const [items, setItems] = useState<OrderItem[]>(
-    Array.isArray(initialData?.items) ? initialData.items : [],
-  );
+  const [items, setItems] = useState<OrderItem[]>(() => {
+    if (!Array.isArray(initialData?.items)) return [];
+    const isInitNetVat = (initialData as any)?.priceIncludesVat === false;
+    return initialData.items.map((item: any, idx: number) => {
+      const productId = item?.productId || item?.id || "";
+      const qty = Number(item?.quantity ?? item?.count ?? 0);
+      const itemPrice = isInitNetVat
+        ? Number(item?.priceNoVat ?? item?.price ?? 0)
+        : Number(item?.price ?? 0);
+      const itemTotal = isInitNetVat
+        ? Number(item?.totalNoVat ?? round2(qty * itemPrice))
+        : Number(item?.total ?? 0) || round2(qty * itemPrice) || 0;
+      return {
+        ...item,
+        id: item?.id || productId || `item-${idx}`,
+        productId,
+        productName: item?.productName || item?.name || "",
+        unit: item?.unit || "",
+        quantity: Number.isFinite(qty) ? qty : 0,
+        price: Number.isFinite(itemPrice) ? itemPrice : 0,
+        total: Number.isFinite(itemTotal) ? itemTotal : 0,
+      };
+    });
+  });
   const [warehouseId, setWarehouseId] = useState<string>(
     (initialData as any)?.warehouseId || "", // Type cast for realization type duck-typing
   );
@@ -172,14 +193,18 @@ export default function OrderForm({
         const rawItems = Array.isArray(initialData.items)
           ? initialData.items
           : [];
-        const safeItems = rawItems.map((item: any) => {
+        const safeItems = rawItems.map((item: any, idx: number) => {
           const productId = item.productId || item.id; // Fallback
           let productName = item.productName || item.name || "";
+          let unit = item.unit || "";
 
-          // Try to find name in products list if missing
-          if (!productName && products.length > 0 && productId) {
+          // Try to find name/unit in products list if missing
+          if ((!productName || !unit) && products.length > 0 && productId) {
             const foundProduct = products.find((p) => p.id === productId);
-            if (foundProduct) productName = foundProduct.name;
+            if (foundProduct) {
+              if (!productName) productName = foundProduct.name;
+              if (!unit) unit = foundProduct.unit || "";
+            }
           }
 
           const qty = Number(item.quantity ?? item.count ?? 0);
@@ -192,13 +217,15 @@ export default function OrderForm({
 
           return {
             ...item,
+            id: item.id || productId || `item-${idx}`,
             productId,
             productName,
-            quantity: qty,
-            price: itemPrice,
+            unit,
+            quantity: Number.isFinite(qty) ? qty : 0,
+            price: Number.isFinite(itemPrice) ? itemPrice : 0,
             priceNoVat: isInitNetVat ? itemPrice : undefined,
             priceWithVat: isInitNetVat ? priceNoVatToWithVat(itemPrice) : undefined,
-            total: itemTotal,
+            total: Number.isFinite(itemTotal) ? itemTotal : 0,
           };
         });
         setItems(safeItems);

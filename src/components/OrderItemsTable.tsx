@@ -21,18 +21,29 @@ const NumberInput = ({
   onChange,
   className,
 }: {
-  value: number;
+  value?: number | string | null;
   min: string;
   step: string;
   onChange: (val: number) => void;
   className: string;
 }) => {
-  const [localVal, setLocalVal] = useState(value.toString());
+  const formatVal = (v: number | string | null | undefined): string => {
+    if (v === undefined || v === null || v === "") return "";
+    if (typeof v === "number" && Number.isNaN(v)) return "";
+    return String(v);
+  };
+
+  const [localVal, setLocalVal] = useState(() => formatVal(value));
 
   useEffect(() => {
     // Sync external changes unless the user is actively typing a decimal point
-    if (parseFloat(localVal) !== value && !localVal.endsWith(".")) {
-      setLocalVal(value.toString());
+    const nextStr = formatVal(value);
+    const numericNext = typeof value === "number" ? value : parseFloat(nextStr);
+    if (
+      (nextStr === "" && localVal !== "") ||
+      (!Number.isNaN(numericNext) && parseFloat(localVal) !== numericNext && !localVal.endsWith("."))
+    ) {
+      setLocalVal(nextStr);
     }
   }, [value]);
 
