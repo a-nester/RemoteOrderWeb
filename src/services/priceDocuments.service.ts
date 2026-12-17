@@ -69,5 +69,9 @@ export const PriceDocumentsService = {
             createdAt: new Date(data.createdAt).getTime(),
             updatedAt: new Date(data.updatedAt).getTime(),
         };
+    },
+
+    async deleteDocument(id: string): Promise<void> {
+        await axios.delete(`${DOCS_API_URL}/${id}`, { headers: getAuthHeader() });
     }
 };

@@ -201,6 +201,19 @@ export default function PriceDocumentEditor() {
         }
     };
 
+    const handleDelete = async () => {
+        if (!id || isNew || document.status !== 'DRAFT') return;
+        if (!confirm(t('priceDocument.confirmDelete', 'Ви впевнені, що хочете видалити цю чернетку встановлення цін?'))) return;
+
+        try {
+            await PriceDocumentsService.deleteDocument(id);
+            navigate('/price-documents');
+        } catch (error: any) {
+            console.error('Error deleting document', error);
+            setNotification({ type: 'error', message: error.response?.data?.error || error.message || t('priceDocument.deleteFailed', 'Не вдалося видалити документ') });
+        }
+    };
+
     const targetPriceType = priceTypes.find(pt => String(pt.id) === String(document.targetPriceTypeId));
     const sourcePriceType = priceTypes.find(pt => String(pt.id) === String(document.sourcePriceTypeId));
     const isTargetVat = Boolean(targetPriceType?.isVat);
@@ -342,6 +355,15 @@ export default function PriceDocumentEditor() {
                             className="flex-1 md:flex-none justify-center inline-flex items-center px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600"
                         >
                             {t('common.edit', 'Edit')}
+                        </button>
+                    )}
+                    {!isNew && document.status === 'DRAFT' && (
+                        <button
+                            onClick={handleDelete}
+                            className="flex-1 md:flex-none justify-center inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-red-600 hover:bg-red-700"
+                        >
+                            <Trash className="h-4 w-4 mr-2" />
+                            {t('common.delete', 'Видалити')}
                         </button>
                     )}
                     {isEditing && (

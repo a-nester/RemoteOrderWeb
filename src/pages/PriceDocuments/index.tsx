@@ -116,6 +116,24 @@ export default function PriceDocumentList() {
                                         >
                                             Copy
                                         </button>
+                                        {doc.status === 'DRAFT' && (
+                                            <button
+                                                className="text-red-600 hover:text-red-900 ml-4"
+                                                onClick={async (e) => {
+                                                    e.stopPropagation();
+                                                    if (!confirm('Ви впевнені, що хочете видалити цю чернетку встановлення цін?')) return;
+                                                    try {
+                                                        await PriceDocumentsService.deleteDocument(doc.id);
+                                                        loadDocuments();
+                                                    } catch (error: any) {
+                                                        console.error('Failed to delete document', error);
+                                                        alert(error.response?.data?.error || error.message || 'Не вдалося видалити документ');
+                                                    }
+                                                }}
+                                            >
+                                                Видалити
+                                            </button>
+                                        )}
                                     </td>
                                 </tr>
                             ))
