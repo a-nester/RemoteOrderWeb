@@ -546,6 +546,7 @@ export default function PriceDocumentEditor() {
                         <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                             <thead className="bg-gray-50 dark:bg-gray-900">
                                 <tr>
+                                    <th className="px-2 sm:px-3 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase w-10">№</th>
                                     <th className="px-2 sm:px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase w-1/3">{t('common.product', 'Product')}</th>
                                     <th className="px-2 sm:px-4 py-2 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                                         {t('priceDocument.sourcePrice', 'Source Price')} <br/>
@@ -580,7 +581,8 @@ export default function PriceDocumentEditor() {
                                         return acc;
                                     }, {} as Record<string, any[]>);
 
-                                    const totalCols = isTargetVat ? 5 : 4;
+                                    const totalCols = isTargetVat ? 6 : 5;
+                                    let rowNum = 0;
 
                                     return Object.keys(groupedItems).sort().map(category => (
                                         <React.Fragment key={category}>
@@ -590,6 +592,7 @@ export default function PriceDocumentEditor() {
                                                 </td>
                                             </tr>
                                             {groupedItems[category].sort((a,b) => (a.product?.name || '').localeCompare(b.product?.name || '')).map(({ item, originalIndex, product }) => {
+                                                rowNum += 1;
                                                 const sourceSlug = document.sourcePriceTypeId 
                                                     ? sourcePriceType?.slug 
                                                     : 'standard';
@@ -599,6 +602,9 @@ export default function PriceDocumentEditor() {
 
                                                 return (
                                                     <tr key={originalIndex}>
+                                                        <td className="px-2 sm:px-3 py-2 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+                                                            {rowNum}
+                                                        </td>
                                                         <td className="px-2 sm:px-4 py-2 text-sm text-gray-900 dark:text-white break-words">
                                                             {item.productName || product?.name || 'Unknown'}
                                                             <span className="text-gray-500 dark:text-gray-400 text-xs ml-1 whitespace-nowrap">({item.unit})</span>
@@ -639,7 +645,7 @@ export default function PriceDocumentEditor() {
                                 })()}
                                 {(document.items || []).length === 0 && (
                                     <tr>
-                                        <td colSpan={isTargetVat ? 5 : 4} className="px-4 py-8 text-center text-gray-500 text-sm">
+                                        <td colSpan={isTargetVat ? 6 : 5} className="px-4 py-8 text-center text-gray-500 text-sm">
                                             {t('common.noData', 'No data found')}
                                         </td>
                                     </tr>

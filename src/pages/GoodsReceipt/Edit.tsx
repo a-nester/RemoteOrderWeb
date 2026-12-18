@@ -7,7 +7,11 @@ import {
   Plus,
   Trash2,
   GripVertical,
+  RotateCcw,
+  Printer,
+  Copy,
 } from "lucide-react";
+import { numberToWordsUk } from "../../utils/numberToWords";
 import {
   DndContext,
   closestCenter,
@@ -81,7 +85,7 @@ function SortableRow({
         isDragging ? "bg-gray-50 dark:bg-gray-700 shadow-md relative z-10" : ""
       }
     >
-      <td className="px-4 py-2 text-center text-gray-500">
+      <td className="px-2 py-2 text-center text-gray-500">
         <button
           type="button"
           {...attributes}
@@ -91,8 +95,16 @@ function SortableRow({
           <GripVertical size={18} />
         </button>
       </td>
+      <td className="px-2 py-2 text-center text-sm text-gray-500 dark:text-gray-400">
+        {index + 1}
+      </td>
       <td className="px-4 py-2 text-sm text-gray-900 dark:text-white font-medium">
-        {products.find((p) => p.id === item.productId)?.name || "—"}
+        {products.find((p) => p.id === item.productId)?.name || item.productName || "—"}
+        {(item.unit || products.find((p) => p.id === item.productId)?.unit) && (
+          <div className="text-xs text-gray-400">
+            {item.unit || products.find((p) => p.id === item.productId)?.unit}
+          </div>
+        )}
       </td>
       <td className="px-4 py-2">
         <input
@@ -350,6 +362,52 @@ export default function GoodsReceiptEdit() {
     }
   };
 
+  const handleUnpost = async () => {
+    if (!id || isNew) return;
+    if (
+      !window.confirm(
+        "Ви впевнені, що хочете розпровести поступлення? Товари будуть списані зі складу.",
+      )
+    ) {
+      return;
+    }
+    setSaving(true);
+    try {
+      const updated = await GoodsReceiptService.unpost(id);
+      setDoc(updated);
+      alert("Документ розпроведено!");
+    } catch (error: any) {
+      console.error("Failed to unpost", error);
+      alert(
+        error.response?.data?.message ||
+          error.response?.data?.error ||
+          error.message ||
+          "Помилка розпроведення",
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!id || isNew) return;
+    if (doc.status === "POSTED") {
+      alert("Не можна видалити проведений документ");
+      return;
+    }
+    if (!window.confirm("Ви дійсно хочете видалити цей документ?")) return;
+    setSaving(true);
+    try {
+      await GoodsReceiptService.delete(id);
+      navigate("/goods-receipt");
+    } catch (error: any) {
+      console.error("Failed to delete", error);
+      alert(error.response?.data?.error || error.message || "Помилка видалення");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: {
@@ -383,15 +441,27 @@ export default function GoodsReceiptEdit() {
   const isPosted = doc.status === "POSTED";
   const totalAmount =
     doc.items?.reduce((sum, item) => sum + Number(item.total || 0), 0) || 0;
+  const providerName =
+    providers.find((p) => p.id === doc.providerId)?.name ||
+    doc.providerName ||
+    "—";
+  const warehouseName =
+    warehouses.find((w) => w.id === doc.warehouseId)?.name ||
+    doc.warehouseName ||
+    "—";
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto print:p-0 print:max-w-none">
       {/* Header Toolbar */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
-        <div className="flex items-center">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4 print:hidden">
+        <div className="flex items-center flex-wrap gap-2">
           <button
-            onClick={() => navigate("/goods-receipt")}
-            className="mr-4 p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full"
+            onClick={() =>
+              navigate("/goods-receipt", {
+                state: !isNew && id ? { highlight: id } : undefined,
+              })
+            }
+            className="mr-2 p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full"
           >
             <ArrowLeft size={24} />
           </button>
@@ -399,36 +469,75 @@ export default function GoodsReceiptEdit() {
             {isNew ? "Нове Поступлення" : `Поступлення ${doc.number}`}
           </h1>
           <span
-            className={`ml-4 px-3 py-1 text-sm font-semibold rounded-full 
-                        ${doc.status === "POSTED" ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800"}`}
+            className={`ml-2 px-3 py-1 text-sm font-semibold rounded-full 
+                        ${doc.status === "POSTED" ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400" : "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400"}`}
           >
-            {doc.status === "POSTED" ? "Проведено" : "Збережено"}
+            {doc.status === "POSTED" ? "Проведено" : "Чернетка"}
           </span>
         </div>
-        <div className="flex gap-2 w-full sm:w-auto justify-end">
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto justify-end">
           <button
             onClick={() => save(false)}
             disabled={saving}
-            className="flex items-center px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700 dark:text-white"
+            className="flex items-center px-3 sm:px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700 dark:text-white text-sm font-medium"
           >
-            <Save className="mr-2" size={18} />
-            <span className="hidden sm:inline">Зберегти</span>
+            <Save className="mr-1.5" size={18} />
+            <span>Зберегти</span>
           </button>
           {!isPosted && (
             <button
               onClick={() => save(true)}
               disabled={saving}
-              className="flex items-center px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700"
+              className="flex items-center px-3 sm:px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 text-sm font-medium"
             >
-              <CheckCircle className="mr-2" size={18} />
-              <span className="hidden sm:inline">Провести</span>
+              <CheckCircle className="mr-1.5" size={18} />
+              <span>Провести</span>
+            </button>
+          )}
+          {isPosted && !isNew && (
+            <button
+              onClick={handleUnpost}
+              disabled={saving}
+              className="flex items-center px-3 sm:px-4 py-2 bg-amber-600 text-white rounded-md hover:bg-amber-700 text-sm font-medium"
+            >
+              <RotateCcw className="mr-1.5" size={18} />
+              <span>Розпровести</span>
+            </button>
+          )}
+          {!isNew && (
+            <>
+              <button
+                onClick={() => window.print()}
+                className="flex items-center px-3 sm:px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm font-medium"
+              >
+                <Printer className="mr-1.5" size={18} />
+                <span>Друк</span>
+              </button>
+              <button
+                onClick={() => navigate(`/goods-receipt/new?copyFrom=${id}`)}
+                className="flex items-center px-3 sm:px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700 dark:text-white text-sm font-medium"
+                title="Копіювати документ"
+              >
+                <Copy className="mr-1.5" size={18} />
+                <span className="hidden sm:inline">Копія</span>
+              </button>
+            </>
+          )}
+          {!isPosted && !isNew && (
+            <button
+              onClick={handleDelete}
+              disabled={saving}
+              className="flex items-center px-3 sm:px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 text-sm font-medium"
+            >
+              <Trash2 className="mr-1.5" size={18} />
+              <span>Видалити</span>
             </button>
           )}
         </div>
       </div>
 
       {/* Document Header Form */}
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow mb-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow mb-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 print:hidden">
         <div>
           <label className="block text-sm font-medium mb-1 dark:text-gray-300">
             Номер
@@ -516,7 +625,7 @@ export default function GoodsReceiptEdit() {
       </div>
 
       {/* Items Table */}
-      <div className="bg-white dark:bg-gray-800 shadow rounded-lg overflow-x-auto">
+      <div className="bg-white dark:bg-gray-800 shadow rounded-lg overflow-x-auto print:hidden">
         <div className="overflow-x-auto">
           <DndContext
             sensors={sensors}
@@ -526,7 +635,10 @@ export default function GoodsReceiptEdit() {
             <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
               <thead className="bg-gray-50 dark:bg-gray-900">
                 <tr>
-                  <th className="px-4 py-3 text-left w-10"></th>
+                  <th className="px-2 py-3 text-left w-8"></th>
+                  <th className="px-2 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase w-10">
+                    №
+                  </th>
                   <th className="px-4 py-3 text-left min-w-[200px]">Товар</th>
                   <th className="px-4 py-3 text-right w-32 min-w-[100px]">
                     Кількість
@@ -560,13 +672,13 @@ export default function GoodsReceiptEdit() {
               <tfoot className="bg-gray-50 dark:bg-gray-900 font-bold">
                 <tr>
                   <td
-                    colSpan={4}
+                    colSpan={5}
                     className="px-4 py-3 text-right dark:text-white"
                   >
                     Всього:
                   </td>
                   <td className="px-4 py-3 text-right dark:text-white">
-                    {totalAmount.toFixed(2)}
+                    {totalAmount.toFixed(2)} ₴
                   </td>
                   <td></td>
                 </tr>
@@ -616,6 +728,146 @@ export default function GoodsReceiptEdit() {
         stockBalance={null}
         onConfirm={handleConfirmQuantity}
       />
+
+      {/* Printable Form (Прибуткова накладна) */}
+      <div
+        id="goods-receipt-print-area"
+        className="hidden print:block text-black bg-white p-4"
+        style={{ fontFamily: "'Times New Roman', Times, serif, Arial" }}
+      >
+        <div className="mb-6 text-base space-y-1.5">
+          <div className="flex">
+            <div className="w-40 font-bold underline">Постачальник:</div>
+            <div className="font-semibold">{providerName}</div>
+          </div>
+          <div className="flex">
+            <div className="w-40 font-bold underline">Одержувач:</div>
+            <div className="font-semibold">
+              {organization?.name || "ПП «СМАКОСИР»"} ({warehouseName})
+            </div>
+          </div>
+          {doc.comment && (
+            <div className="flex">
+              <div className="w-40 font-bold underline">Коментар:</div>
+              <div>{doc.comment}</div>
+            </div>
+          )}
+        </div>
+
+        <div className="text-center my-5">
+          <h2 className="text-[22px] font-bold">
+            Прибуткова накладна № {doc.number || "—"}
+          </h2>
+          <div className="text-lg font-bold mt-0.5">
+            від{" "}
+            {doc.date
+              ? new Date(doc.date).toLocaleDateString("uk-UA", {
+                  day: "numeric",
+                  month: "long",
+                  year: "numeric",
+                }) + " р."
+              : "—"}
+          </div>
+        </div>
+
+        <table className="w-full border-collapse border border-black mb-4 text-sm">
+          <thead>
+            <tr className="bg-gray-100">
+              <th className="border border-black p-1.5 text-center w-10">№</th>
+              <th className="border border-black p-1.5 text-left">Товар</th>
+              <th className="border border-black p-1.5 text-center w-12">Од.</th>
+              <th className="border border-black p-1.5 text-right w-24">
+                Кількість
+              </th>
+              <th className="border border-black p-1.5 text-right w-24">Ціна</th>
+              <th className="border border-black p-1.5 text-right w-28">Сума</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(doc.items || []).map((item, idx) => {
+              const prod = products.find((p) => p.id === item.productId);
+              return (
+                <tr key={item.id || idx}>
+                  <td className="border border-black p-1 text-center">
+                    {idx + 1}
+                  </td>
+                  <td className="border border-black p-1 text-left">
+                    {prod?.name || item.productName || "—"}
+                  </td>
+                  <td className="border border-black p-1 text-center">
+                    {item.unit || prod?.unit || "шт"}
+                  </td>
+                  <td className="border border-black p-1 text-right">
+                    {Number(item.quantity || 0).toFixed(3)}
+                  </td>
+                  <td className="border border-black p-1 text-right">
+                    {Number(item.price || 0).toFixed(2)}
+                  </td>
+                  <td className="border border-black p-1 text-right">
+                    {Number(item.total || 0).toFixed(2)}
+                  </td>
+                </tr>
+              );
+            })}
+            <tr>
+              <td
+                colSpan={5}
+                className="border border-black p-1.5 text-right font-bold"
+              >
+                Всього:
+              </td>
+              <td className="border border-black p-1.5 text-right font-bold">
+                {totalAmount.toFixed(2)}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div className="mb-8 text-base">
+          <div>
+            Всього найменувань: <strong>{doc.items?.length || 0}</strong>, на
+            суму:
+          </div>
+          <div className="font-bold text-lg">
+            {numberToWordsUk(totalAmount)}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-16 mt-10 text-base">
+          <div>
+            <div className="font-bold mb-6">Від постачальника</div>
+            <div className="border-b border-black w-full"></div>
+          </div>
+          <div>
+            <div className="font-bold mb-6">Прийняв на склад</div>
+            <div className="border-b border-black w-full"></div>
+          </div>
+        </div>
+      </div>
+
+      <style>
+        {`
+          @media print {
+            body * {
+              visibility: hidden;
+            }
+            #goods-receipt-print-area, #goods-receipt-print-area * {
+              visibility: visible;
+            }
+            #goods-receipt-print-area {
+              position: absolute;
+              left: 0;
+              top: 0;
+              width: 100%;
+              z-index: 9999;
+              display: block !important;
+            }
+            .print\\:hidden {
+              display: none !important;
+            }
+          }
+        `}
+      </style>
     </div>
   );
 }

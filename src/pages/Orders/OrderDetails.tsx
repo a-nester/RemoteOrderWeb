@@ -186,6 +186,9 @@ export default function OrderDetails() {
               <table className="min-w-full mb-8">
                 <thead>
                   <tr className="border-b border-gray-200 dark:border-gray-700">
+                    <th className="py-2 pr-3 text-left text-gray-600 dark:text-gray-400 w-10">
+                      №
+                    </th>
                     <th className="py-2 text-left text-gray-600 dark:text-gray-400">
                       {t("common.item", "Item")}
                     </th>
@@ -214,6 +217,9 @@ export default function OrderDetails() {
                         key={i}
                         className="border-b border-gray-100 dark:border-gray-700"
                       >
+                        <td className="py-2 pr-3 text-gray-500 dark:text-gray-400">
+                          {i + 1}
+                        </td>
                         <td className="py-2 dark:text-gray-300">
                           {getProductName(item.productId || item.id || "unknown")}
                           <span className="text-sm text-gray-500 ml-2">

@@ -3,6 +3,7 @@ export interface GoodsReceiptItem {
     goodsReceiptId: string;
     productId: string;
     productName?: string; // For display
+    unit?: string;
     quantity: number;
     price: number;
     total: number;
@@ -19,6 +20,7 @@ export interface GoodsReceipt {
     priceTypeId?: string;
     comment?: string;
     items?: GoodsReceiptItem[];
+    itemsCount?: number;
     amount?: string | number;
     status: 'SAVED' | 'POSTED';
     createdAt: string;

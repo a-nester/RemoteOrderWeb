@@ -585,6 +585,7 @@ export default function ClientPriceDocumentEditor() {
                 <table className="min-w-full divide-y divide-gray-200">
                     <thead className="bg-gray-50">
                         <tr>
+                            <th className="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider w-12">№</th>
                             <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Найменування товару</th>
                             <th className="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider w-28">Вхід (грн)</th>
                             <th className="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider w-32">Базова ціна (грн)</th>
@@ -594,11 +595,11 @@ export default function ClientPriceDocumentEditor() {
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-200">
                         {loading ? (
-                            <tr><td colSpan={5} className="px-6 py-8 text-center text-gray-500">Підготовка товарів...</td></tr>
+                            <tr><td colSpan={6} className="px-6 py-8 text-center text-gray-500">Підготовка товарів...</td></tr>
                         ) : !counterpartyId ? (
-                            <tr><td colSpan={5} className="px-6 py-8 text-center text-gray-500">Будь ласка, оберіть клієнта вище</td></tr>
+                            <tr><td colSpan={6} className="px-6 py-8 text-center text-gray-500">Будь ласка, оберіть клієнта вище</td></tr>
                         ) : filteredItems.length === 0 ? (
-                            <tr><td colSpan={5} className="px-6 py-8 text-center text-gray-500">Товарів не знайдено</td></tr>
+                            <tr><td colSpan={6} className="px-6 py-8 text-center text-gray-500">Товарів не знайдено</td></tr>
                         ) : (
                             (() => {
                                 const groupedItems = filteredItems.reduce((acc, item) => {
@@ -608,15 +609,22 @@ export default function ClientPriceDocumentEditor() {
                                     return acc;
                                 }, {} as Record<string, ClientPriceDocumentItem[]>);
 
+                                let rowNum = 0;
+
                                 return Object.keys(groupedItems).sort().map(category => (
                                     <Fragment key={category}>
                                         <tr className="bg-gray-100 border-y border-gray-200">
-                                            <td colSpan={5} className="px-4 py-2 text-xs font-bold text-gray-700 uppercase tracking-wider">
+                                            <td colSpan={6} className="px-4 py-2 text-xs font-bold text-gray-700 uppercase tracking-wider">
                                                 {category}
                                             </td>
                                         </tr>
-                                        {groupedItems[category].sort((a, b) => (a.productName || '').localeCompare(b.productName || '')).map((item) => (
+                                        {groupedItems[category].sort((a, b) => (a.productName || '').localeCompare(b.productName || '')).map((item) => {
+                                            rowNum += 1;
+                                            return (
                                             <tr key={item.productId} className="hover:bg-gray-50 transition">
+                                                <td className="px-3 py-3 text-sm text-gray-500">
+                                                    {rowNum}
+                                                </td>
                                                 <td className="px-4 py-3 text-sm font-medium text-gray-900">
                                                     {item.productName}
                                                     {item.productUnit && <span className="text-xs text-gray-400 font-normal ml-1">({item.productUnit})</span>}
@@ -643,7 +651,8 @@ export default function ClientPriceDocumentEditor() {
                                                     {item.finalPrice ? item.finalPrice.toFixed(2) : '0.00'}
                                                 </td>
                                             </tr>
-                                        ))}
+                                            );
+                                        })}
                                     </Fragment>
                                 ));
                             })()

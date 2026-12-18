@@ -198,12 +198,17 @@ export default function CashTransactions() {
       setCategories(catRes);
       setCounterparties(cpRes);
 
-      const isPayment =
-        isInitialLoad && searchParams.get("action") === "payment";
+      const actionParam = searchParams.get("action");
+      const isPayment = isInitialLoad && actionParam === "payment";
+      const isSupplierPayment =
+        isInitialLoad && actionParam === "supplier_payment";
       const initialCashboxId = cbRes.length > 0 ? cbRes[0].id : "";
 
       const paymentCategoryId =
         catRes.find((c) => c.name === "Оплата від клієнта")?.id || "";
+      const supplierPaymentCategoryId =
+        catRes.find((c) => c.name.toLowerCase().includes("постачальник"))?.id ||
+        "";
 
       if (isInitialLoad) {
         setForm((f) => ({
@@ -216,10 +221,17 @@ export default function CashTransactions() {
                 amount: searchParams.get("amount") || "",
                 categoryId: paymentCategoryId,
               }
-            : {}),
+            : isSupplierPayment
+              ? {
+                  type: "OUTCOME",
+                  counterpartyId: searchParams.get("counterpartyId") || "",
+                  amount: searchParams.get("amount") || "",
+                  categoryId: supplierPaymentCategoryId,
+                }
+              : {}),
         }));
 
-        if (isPayment) {
+        if (isPayment || isSupplierPayment) {
           setIsFormOpen(true);
         }
       }
@@ -254,7 +266,10 @@ export default function CashTransactions() {
       setIsFormOpen(false);
       setEditingId(null);
       setForm({ ...form, amount: "", comment: "" }); // reset some fields
-      if (searchParams.get("action") === "payment") {
+      if (
+        searchParams.get("action") === "payment" ||
+        searchParams.get("action") === "supplier_payment"
+      ) {
         setSearchParams({});
       }
       fetchData();
