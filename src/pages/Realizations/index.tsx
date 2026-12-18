@@ -11,6 +11,9 @@ import {
   Search,
   X,
   Truck,
+  CheckCircle,
+  AlertTriangle,
+  Loader2,
 } from "lucide-react";
 import { RealizationService } from "../../services/realization.service";
 import type { Realization } from "../../types/realization";
@@ -33,6 +36,13 @@ export default function RealizationList() {
     () => sessionStorage.getItem("realizations_counterparty") || "",
   );
   const [isRouteSheetModalOpen, setIsRouteSheetModalOpen] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkPosting, setBulkPosting] = useState(false);
+  const [bulkResult, setBulkResult] = useState<{
+    posted: Array<{ id: string; number: string; counterpartyName: string; profit: number }>;
+    skipped: Array<{ id: string; number: string; counterpartyName: string; reason: string }>;
+    failed: Array<{ id: string; number: string; counterpartyName: string; error: string }>;
+  } | null>(null);
 
   const { user, setPreferences } = useAuthStore();
   const defaultSort = user?.preferences?.realizationSort || "desc";
@@ -285,6 +295,84 @@ export default function RealizationList() {
     filterCounterparty,
   ]);
 
+  const draftRealizations = useMemo(
+    () =>
+      filteredAndSortedRealizations.filter(
+        (r) => r.status !== "POSTED" && r.status !== "CANCELED",
+      ),
+    [filteredAndSortedRealizations],
+  );
+
+  const selectedDraftRealizations = useMemo(
+    () => draftRealizations.filter((r) => selectedIds.has(r.id)),
+    [draftRealizations, selectedIds],
+  );
+
+  const selectedDraftSum = useMemo(
+    () =>
+      selectedDraftRealizations.reduce(
+        (sum, r) => sum + Number(r.amount || 0),
+        0,
+      ),
+    [selectedDraftRealizations],
+  );
+
+  const allDraftsSelected =
+    draftRealizations.length > 0 &&
+    selectedDraftRealizations.length === draftRealizations.length;
+
+  const toggleSelectOne = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAllDrafts = () => {
+    if (allDraftsSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(draftRealizations.map((r) => r.id)));
+    }
+  };
+
+  const handleBulkPost = async () => {
+    const ids = selectedDraftRealizations.map((r) => r.id);
+    if (ids.length === 0 || bulkPosting) return;
+
+    if (
+      !window.confirm(
+        `Ви впевнені, що хочете провести ${ids.length} обраних накладних на суму ${selectedDraftSum.toFixed(2)} ₴? Це спише товари зі складу.`,
+      )
+    ) {
+      return;
+    }
+
+    setBulkPosting(true);
+    try {
+      const result = await RealizationService.bulkPostRealizations(ids);
+      setSelectedIds(new Set());
+      await loadData();
+      setBulkResult({
+        posted: result.posted || [],
+        skipped: result.skipped || [],
+        failed: result.failed || [],
+      });
+    } catch (error: any) {
+      console.error("Bulk post error", error);
+      alert(
+        error.response?.data?.message ||
+          error.response?.data?.error ||
+          error.message ||
+          "Помилка масового проведення накладних",
+      );
+    } finally {
+      setBulkPosting(false);
+    }
+  };
+
   if (loading)
     return (
       <div className="p-8 text-center">{t("common.loading", "Loading...")}</div>
@@ -429,12 +517,70 @@ export default function RealizationList() {
             {t("action.create", "Create")}
           </button>
         </div>
+
+        {/* Bulk Post Action Bar */}
+        {selectedDraftRealizations.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-200 dark:border-gray-700 bg-emerald-50/70 dark:bg-emerald-950/30 -mx-4 -mb-4 px-4 py-2.5 rounded-b-lg">
+            <div className="flex items-center gap-2 text-sm text-emerald-900 dark:text-emerald-200">
+              <CheckCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span>
+                Обрано чернеток:{" "}
+                <strong>{selectedDraftRealizations.length}</strong>{" "}
+                <span className="text-emerald-700 dark:text-emerald-300">
+                  ({selectedDraftSum.toFixed(2)} ₴)
+                </span>
+              </span>
+            </div>
+            <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+              <button
+                type="button"
+                onClick={() => setSelectedIds(new Set())}
+                disabled={bulkPosting}
+                className="px-3 py-1.5 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 disabled:opacity-50"
+              >
+                Зняти вибір
+              </button>
+              <button
+                type="button"
+                onClick={handleBulkPost}
+                disabled={bulkPosting}
+                className="flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-md shadow-xs transition-colors disabled:opacity-60"
+              >
+                {bulkPosting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Проведення...
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle className="h-4 w-4" />
+                    Провести обрані ({selectedDraftRealizations.length})
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="bg-white dark:bg-gray-800 shadow hidden md:block rounded-lg">
         <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
           <thead className="bg-gray-50 dark:bg-gray-900">
             <tr>
+              <th className="pl-4 pr-2 py-2 w-10 text-center">
+                <input
+                  type="checkbox"
+                  checked={allDraftsSelected}
+                  disabled={draftRealizations.length === 0 || bulkPosting}
+                  onChange={toggleSelectAllDrafts}
+                  title={
+                    draftRealizations.length > 0
+                      ? `Обрати всі чернетки (${draftRealizations.length})`
+                      : "Немає чернеток для проведення"
+                  }
+                  className="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                />
+              </th>
               <th className="px-6 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                 {t("common.number", "Number")}
               </th>
@@ -468,6 +614,9 @@ export default function RealizationList() {
           <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
             {filteredAndSortedRealizations.map((item: Realization) => {
               const isHighlighted = item.id === highlightId;
+              const isDraft =
+                item.status !== "POSTED" && item.status !== "CANCELED";
+              const isSelected = isDraft && selectedIds.has(item.id);
               return (
                 <tr
                   id={`row-${item.id}`}
@@ -476,9 +625,25 @@ export default function RealizationList() {
                   className={`cursor-pointer ${
                     isHighlighted
                       ? "bg-green-100 dark:bg-green-900/40 transition-colors duration-1000"
-                      : "hover:bg-gray-50 dark:hover:bg-gray-700/50"
+                      : isSelected
+                        ? "bg-emerald-50/70 dark:bg-emerald-900/20"
+                        : "hover:bg-gray-50 dark:hover:bg-gray-700/50"
                   }`}
                 >
+                  <td
+                    className="pl-4 pr-2 py-1 text-center"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {isDraft ? (
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        disabled={bulkPosting}
+                        onChange={() => toggleSelectOne(item.id)}
+                        className="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                      />
+                    ) : null}
+                  </td>
                   <td className="px-6 py-1 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-white">
                     {item.number}
                   </td>
@@ -538,7 +703,7 @@ export default function RealizationList() {
             {filteredAndSortedRealizations.length === 0 && (
               <tr>
                 <td
-                  colSpan={6}
+                  colSpan={7}
                   className="px-6 py-4 text-center text-sm text-gray-500 dark:text-gray-400"
                 >
                   {t("common.noData", "No realizations found")}
@@ -550,18 +715,65 @@ export default function RealizationList() {
       </div>
 
       {/* Mobile View */}
-      <div className="md:hidden space-y-1">
-        {filteredAndSortedRealizations.map((item: Realization) => (
+      <div className="md:hidden space-y-1.5">
+        {draftRealizations.length > 0 && (
+          <div className="bg-white dark:bg-gray-800 shadow rounded-lg px-3 py-2 flex items-center justify-between">
+            <label className="flex items-center gap-2 text-xs font-medium text-gray-700 dark:text-gray-200 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={allDraftsSelected}
+                disabled={bulkPosting}
+                onChange={toggleSelectAllDrafts}
+                className="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
+              />
+              <span>
+                Обрати всі чернетки ({draftRealizations.length})
+              </span>
+            </label>
+            {selectedDraftRealizations.length > 0 && (
+              <button
+                type="button"
+                onClick={handleBulkPost}
+                disabled={bulkPosting}
+                className="px-2.5 py-1 text-xs font-semibold text-white bg-emerald-600 rounded-md disabled:opacity-60"
+              >
+                {bulkPosting
+                  ? "Проведення..."
+                  : `Провести (${selectedDraftRealizations.length})`}
+              </button>
+            )}
+          </div>
+        )}
+        {filteredAndSortedRealizations.map((item: Realization) => {
+          const isDraft =
+            item.status !== "POSTED" && item.status !== "CANCELED";
+          const isSelected = isDraft && selectedIds.has(item.id);
+          return (
           <div
             key={item.id}
             onClick={() => navigate(`/realizations/${item.id}`)}
-            className="bg-white dark:bg-gray-800 shadow rounded-lg p-2 space-y-1 cursor-pointer hover:shadow-md transition-shadow"
+            className={`shadow rounded-lg p-2 space-y-1 cursor-pointer hover:shadow-md transition-shadow ${
+              isSelected
+                ? "bg-emerald-50 dark:bg-emerald-900/20 ring-1 ring-emerald-400"
+                : "bg-white dark:bg-gray-800"
+            }`}
           >
-            <div className="flex justify-between items-start">
-              {/* <div> */}
-              <p className="text-sm font-bold text-gray-900 dark:text-white">
-                {new Date(item.date).toLocaleDateString()}
-              </p>
+            <div className="flex justify-between items-center gap-2">
+              <div className="flex items-center gap-2">
+                {isDraft && (
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    disabled={bulkPosting}
+                    onClick={(e) => e.stopPropagation()}
+                    onChange={() => toggleSelectOne(item.id)}
+                    className="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
+                  />
+                )}
+                <p className="text-sm font-bold text-gray-900 dark:text-white">
+                  {new Date(item.date).toLocaleDateString()}
+                </p>
+              </div>
               <span className="text-sm text-gray-500 dark:text-gray-400">
                 #{item.number}
               </span>
@@ -570,7 +782,6 @@ export default function RealizationList() {
               >
                 {item.status}
               </span>
-              {/* </div> */}
             </div>
             <div className="pl-2 text-md text-gray-900 dark:text-white">
               {item.counterpartyName}
@@ -609,7 +820,8 @@ export default function RealizationList() {
               </div>
             </div>
           </div>
-        ))}
+          );
+        })}
 
         {filteredAndSortedRealizations.length === 0 && (
           <div className="text-center text-gray-500 dark:text-gray-400 py-8">
@@ -622,6 +834,123 @@ export default function RealizationList() {
         isOpen={isRouteSheetModalOpen}
         onClose={() => setIsRouteSheetModalOpen(false)}
       />
+
+      {/* Bulk Post Results Modal */}
+      {bulkResult && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden border border-gray-200 dark:border-gray-700">
+            <div className="px-5 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                {bulkResult.failed.length === 0 ? (
+                  <CheckCircle className="h-5 w-5 text-emerald-600" />
+                ) : (
+                  <AlertTriangle className="h-5 w-5 text-amber-500" />
+                )}
+                <h3 className="text-base font-bold text-gray-900 dark:text-white">
+                  Результат масового проведення
+                </h3>
+              </div>
+              <button
+                onClick={() => setBulkResult(null)}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800">
+                  <div className="text-xs text-emerald-700 dark:text-emerald-300">
+                    Проведено успішно
+                  </div>
+                  <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
+                    {bulkResult.posted.length}
+                  </div>
+                </div>
+                <div
+                  className={`p-3 rounded-lg border ${
+                    bulkResult.failed.length > 0
+                      ? "bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800"
+                      : "bg-gray-50 dark:bg-gray-700/40 border-gray-200 dark:border-gray-700"
+                  }`}
+                >
+                  <div
+                    className={`text-xs ${
+                      bulkResult.failed.length > 0
+                        ? "text-red-700 dark:text-red-300"
+                        : "text-gray-500 dark:text-gray-400"
+                    }`}
+                  >
+                    Не проведено (помилки)
+                  </div>
+                  <div
+                    className={`text-2xl font-bold ${
+                      bulkResult.failed.length > 0
+                        ? "text-red-700 dark:text-red-400"
+                        : "text-gray-700 dark:text-gray-300"
+                    }`}
+                  >
+                    {bulkResult.failed.length}
+                  </div>
+                </div>
+              </div>
+
+              {bulkResult.skipped.length > 0 && (
+                <div className="text-xs text-gray-500 dark:text-gray-400">
+                  Пропущено (вже проведені / скасовані):{" "}
+                  <strong>{bulkResult.skipped.length}</strong>
+                </div>
+              )}
+
+              {bulkResult.failed.length > 0 && (
+                <div className="space-y-2">
+                  <div className="text-sm font-semibold text-red-700 dark:text-red-400">
+                    Накладні з помилками:
+                  </div>
+                  <div className="space-y-2 max-h-60 overflow-y-auto">
+                    {bulkResult.failed.map((f) => (
+                      <div
+                        key={f.id}
+                        className="p-3 rounded-lg bg-red-50/70 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-xs space-y-1"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-gray-900 dark:text-white">
+                            №{f.number} — {f.counterpartyName}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setBulkResult(null);
+                              navigate(`/realizations/${f.id}`);
+                            }}
+                            className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold shrink-0"
+                          >
+                            Відкрити
+                          </button>
+                        </div>
+                        <div className="text-red-700 dark:text-red-300">
+                          {f.error}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="px-5 py-3 border-t border-gray-200 dark:border-gray-700 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setBulkResult(null)}
+                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg"
+              >
+                Зрозуміло
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

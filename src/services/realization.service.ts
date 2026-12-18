@@ -50,6 +50,16 @@ export const RealizationService = {
         return response.data;
     },
 
+    bulkPostRealizations: async (ids: string[]): Promise<{
+        totalRequested: number;
+        posted: Array<{ id: string; number: string; counterpartyName: string; profit: number }>;
+        skipped: Array<{ id: string; number: string; counterpartyName: string; reason: string }>;
+        failed: Array<{ id: string; number: string; counterpartyName: string; error: string; code?: string; details?: any }>;
+    }> => {
+        const response = await axios.post(`${BASE_URL}/bulk-post`, { ids }, { headers: getAuthHeader() });
+        return response.data;
+    },
+
     deleteRealization: async (id: string): Promise<void> => {
         await axios.delete(`${BASE_URL}/${id}`, { headers: getAuthHeader() });
     },
