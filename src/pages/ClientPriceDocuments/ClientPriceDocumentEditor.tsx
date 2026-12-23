@@ -5,6 +5,7 @@ import { ArrowLeft, Save, CheckCircle, RotateCcw, Search, Percent, UserCheck, Co
 import { ClientPriceDocumentsService } from '../../services/clientPriceDocuments.service';
 import { CounterpartyService } from '../../services/counterparty.service';
 import type { ClientPriceDocumentItem } from '../../types/clientPriceDocument';
+import { priceNoVatToWithVat, round2 } from '../../utils/vat.utils';
 
 interface CounterpartyOption {
     id: string;
@@ -23,31 +24,43 @@ const deduplicateItems = (rawItems: ClientPriceDocumentItem[]): ClientPriceDocum
     return Array.from(map.values());
 };
 
+const FLOAT_EPSILON = 1e-9;
+
 const calculateFinalPrice = (
-    basePrice: number, 
-    discountPercent: number, 
+    basePrice: number,
+    discountPercent: number,
     roundingMethod: 'UP' | 'DOWN' = 'UP',
     roundingValInput?: string | number
 ): number => {
-    const discountFactor = (100 - (discountPercent || 0)) / 100;
-    const raw = (basePrice || 0) * discountFactor;
+    const base = Number(basePrice) || 0;
+    if (!Number.isFinite(base) || base === 0) return 0;
+
+    const disc = Number(discountPercent) || 0;
+    if (disc === 0) return round2(base);
+
+    const discountFactor = (100 - disc) / 100;
+    const raw = base * discountFactor;
+    if (!Number.isFinite(raw) || raw === 0) return 0;
+
     const step = typeof roundingValInput === 'number' ? roundingValInput : parseFloat(String(roundingValInput || '0'));
 
     let result = raw;
     if (step && step > 0) {
+        const scaled = raw / step;
         if (roundingMethod === 'DOWN') {
-            result = Math.floor(raw / step) * step;
+            result = Math.floor(scaled + FLOAT_EPSILON) * step;
         } else {
-            result = Math.ceil(raw / step) * step;
+            result = Math.ceil(scaled - FLOAT_EPSILON) * step;
         }
     } else {
+        const scaled = raw * 100;
         if (roundingMethod === 'DOWN') {
-            result = Math.floor(raw * 100) / 100;
+            result = Math.floor(scaled + FLOAT_EPSILON) / 100;
         } else {
-            result = Math.ceil(raw * 100) / 100;
+            result = Math.ceil(scaled - FLOAT_EPSILON) / 100;
         }
     }
-    return Math.round(result * 100) / 100;
+    return round2(result);
 };
 
 export default function ClientPriceDocumentEditor() {
@@ -64,6 +77,7 @@ export default function ClientPriceDocumentEditor() {
     const [counterpartyId, setCounterpartyId] = useState<string>('');
     const [counterparties, setCounterparties] = useState<CounterpartyOption[]>([]);
     const [priceTypeName, setPriceTypeName] = useState<string>('');
+    const [priceTypeIsVat, setPriceTypeIsVat] = useState<boolean>(false);
     const [roundingMethod, setRoundingMethod] = useState<'UP' | 'DOWN'>('UP');
     const [roundingValue, setRoundingValue] = useState<string>('');
     const [status, setStatus] = useState<'DRAFT' | 'APPLIED'>('DRAFT');
@@ -102,6 +116,7 @@ export default function ClientPriceDocumentEditor() {
             setDocDate(doc.date ? new Date(doc.date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0]);
             setCounterpartyId(doc.counterpartyId);
             setPriceTypeName(doc.priceTypeName || 'Не призначено');
+            setPriceTypeIsVat(Boolean(doc.priceTypeIsVat));
             setRoundingMethod(doc.roundingMethod || 'UP');
             setRoundingValue(doc.roundingValue !== undefined && doc.roundingValue !== null ? String(doc.roundingValue) : '');
             setStatus(doc.status);
@@ -129,6 +144,7 @@ export default function ClientPriceDocumentEditor() {
         try {
             const prepared = await ClientPriceDocumentsService.prepareItems(cp.id);
             setPriceTypeName(prepared.priceTypeName || 'Не призначено');
+            setPriceTypeIsVat(Boolean(prepared.priceTypeIsVat));
             const preparedItems = (prepared.items || []).map((item: ClientPriceDocumentItem) => ({
                 ...item,
                 finalPrice: calculateFinalPrice(item.basePrice, item.discountPercent || 0, roundingMethod, roundingValue)
@@ -457,12 +473,18 @@ export default function ClientPriceDocumentEditor() {
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                         Призначений тип цін
                     </label>
-                    <input
-                        type="text"
-                        readOnly
-                        value={priceTypeName || 'Оберіть клієнта'}
-                        className="w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-lg text-sm text-gray-700 font-semibold"
-                    />
+                    <div className="relative">
+                        <input
+                            type="text"
+                            readOnly
+                            value={priceTypeName ? `${priceTypeName}${priceTypeIsVat ? ' (з ПДВ)' : ''}` : 'Оберіть клієнта'}
+                            className={`w-full px-4 py-2 border rounded-lg text-sm font-semibold ${
+                                priceTypeIsVat
+                                    ? 'bg-purple-50 border-purple-300 text-purple-900'
+                                    : 'bg-gray-50 border-gray-300 text-gray-700'
+                            }`}
+                        />
+                    </div>
                 </div>
 
                 {/* Rounding Method */}
@@ -582,24 +604,40 @@ export default function ClientPriceDocumentEditor() {
 
             {/* Products Table */}
             <div className="bg-white shadow-sm border border-gray-200 overflow-x-auto rounded-xl">
+                {(() => {
+                    const totalCols = priceTypeIsVat ? 7 : 6;
+                    return (
                 <table className="min-w-full divide-y divide-gray-200">
                     <thead className="bg-gray-50">
                         <tr>
                             <th className="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider w-12">№</th>
                             <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Найменування товару</th>
                             <th className="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider w-28">Вхід (грн)</th>
-                            <th className="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider w-32">Базова ціна (грн)</th>
+                            <th className="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider w-32">
+                                Базова ціна (грн)
+                                {priceTypeIsVat && (
+                                    <span className="block text-[10px] font-normal normal-case text-gray-400">(без ПДВ)</span>
+                                )}
+                            </th>
                             <th className="px-4 py-3 text-center text-xs font-semibold text-indigo-600 uppercase tracking-wider w-36">Дод. знижка (%)</th>
-                            <th className="px-4 py-3 text-right text-xs font-semibold text-emerald-700 uppercase tracking-wider w-36">Кінцева ціна (грн)</th>
+                            <th className="px-4 py-3 text-right text-xs font-semibold text-emerald-700 uppercase tracking-wider w-36">
+                                {priceTypeIsVat ? 'Кінцева без ПДВ (грн)' : 'Кінцева ціна (грн)'}
+                            </th>
+                            {priceTypeIsVat && (
+                                <th className="px-4 py-3 text-right text-xs font-semibold text-purple-700 uppercase tracking-wider w-36 bg-purple-50/50">
+                                    Кінцева з ПДВ (грн)
+                                    <span className="block text-[10px] font-normal normal-case text-purple-500">(× 1.2)</span>
+                                </th>
+                            )}
                         </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-200">
                         {loading ? (
-                            <tr><td colSpan={6} className="px-6 py-8 text-center text-gray-500">Підготовка товарів...</td></tr>
+                            <tr><td colSpan={totalCols} className="px-6 py-8 text-center text-gray-500">Підготовка товарів...</td></tr>
                         ) : !counterpartyId ? (
-                            <tr><td colSpan={6} className="px-6 py-8 text-center text-gray-500">Будь ласка, оберіть клієнта вище</td></tr>
+                            <tr><td colSpan={totalCols} className="px-6 py-8 text-center text-gray-500">Будь ласка, оберіть клієнта вище</td></tr>
                         ) : filteredItems.length === 0 ? (
-                            <tr><td colSpan={6} className="px-6 py-8 text-center text-gray-500">Товарів не знайдено</td></tr>
+                            <tr><td colSpan={totalCols} className="px-6 py-8 text-center text-gray-500">Товарів не знайдено</td></tr>
                         ) : (
                             (() => {
                                 const groupedItems = filteredItems.reduce((acc, item) => {
@@ -614,12 +652,14 @@ export default function ClientPriceDocumentEditor() {
                                 return Object.keys(groupedItems).sort().map(category => (
                                     <Fragment key={category}>
                                         <tr className="bg-gray-100 border-y border-gray-200">
-                                            <td colSpan={6} className="px-4 py-2 text-xs font-bold text-gray-700 uppercase tracking-wider">
+                                            <td colSpan={totalCols} className="px-4 py-2 text-xs font-bold text-gray-700 uppercase tracking-wider">
                                                 {category}
                                             </td>
                                         </tr>
                                         {groupedItems[category].sort((a, b) => (a.productName || '').localeCompare(b.productName || '')).map((item) => {
                                             rowNum += 1;
+                                            const finalPriceNoVat = Number(item.finalPrice || 0);
+                                            const finalPriceWithVat = priceNoVatToWithVat(finalPriceNoVat);
                                             return (
                                             <tr key={item.productId} className="hover:bg-gray-50 transition">
                                                 <td className="px-3 py-3 text-sm text-gray-500">
@@ -648,8 +688,13 @@ export default function ClientPriceDocumentEditor() {
                                                     />
                                                 </td>
                                                 <td className="px-4 py-3 text-sm text-right font-bold text-emerald-700 font-mono">
-                                                    {item.finalPrice ? item.finalPrice.toFixed(2) : '0.00'}
+                                                    {finalPriceNoVat.toFixed(2)}
                                                 </td>
+                                                {priceTypeIsVat && (
+                                                    <td className="px-4 py-3 text-sm text-right font-bold text-purple-700 font-mono bg-purple-50/40">
+                                                        {finalPriceWithVat.toFixed(2)}
+                                                    </td>
+                                                )}
                                             </tr>
                                             );
                                         })}
@@ -659,7 +704,8 @@ export default function ClientPriceDocumentEditor() {
                         )}
                     </tbody>
                 </table>
-
+                    );
+                })()}
             </div>
         </div>
     );

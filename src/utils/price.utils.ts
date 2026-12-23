@@ -47,25 +47,28 @@ export const getEffectiveProductPrice = (
   let price = basePrice;
 
   if (!isPriceMissing && discountPercent !== 0) {
+    const FLOAT_EPSILON = 1e-9;
     const discountFactor = (100 - discountPercent) / 100;
     const raw = basePrice * discountFactor;
     const step = Number(roundingValue || 0);
 
     let calculatedPrice = raw;
     if (step > 0) {
+      const scaled = raw / step;
       if (roundingMethod === 'DOWN') {
-        calculatedPrice = Math.floor(raw / step) * step;
+        calculatedPrice = Math.floor(scaled + FLOAT_EPSILON) * step;
       } else {
-        calculatedPrice = Math.ceil(raw / step) * step;
+        calculatedPrice = Math.ceil(scaled - FLOAT_EPSILON) * step;
       }
     } else {
+      const scaled = raw * 100;
       if (roundingMethod === 'DOWN') {
-        calculatedPrice = Math.floor(raw * 100) / 100;
+        calculatedPrice = Math.floor(scaled + FLOAT_EPSILON) / 100;
       } else {
-        calculatedPrice = Math.ceil(raw * 100) / 100;
+        calculatedPrice = Math.ceil(scaled - FLOAT_EPSILON) / 100;
       }
     }
-    price = Math.round(calculatedPrice * 100) / 100;
+    price = Math.round((calculatedPrice + Number.EPSILON) * 100) / 100;
   }
 
   return {

@@ -164,6 +164,11 @@ export default function ClientPriceDocumentsList() {
                                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-800">
                                             {doc.priceTypeName || 'Не призначено'}
                                         </span>
+                                        {doc.priceTypeIsVat && (
+                                            <span className="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-purple-100 text-purple-800">
+                                                з ПДВ
+                                            </span>
+                                        )}
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap">
                                         <span className={`px-2.5 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${

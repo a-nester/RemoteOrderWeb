@@ -8,8 +8,11 @@ export interface ClientPriceDocumentItem {
     category?: string;
     costPrice: number;
     basePrice: number;
+    basePriceWithVat?: number | null;
     discountPercent: number;
     finalPrice: number;
+    finalPriceNoVat?: number;
+    finalPriceWithVat?: number | null;
 }
 
 export interface ClientPriceDocument {
@@ -20,6 +23,7 @@ export interface ClientPriceDocument {
     counterpartyName?: string;
     priceTypeId?: string;
     priceTypeName?: string;
+    priceTypeIsVat?: boolean;
     status: 'DRAFT' | 'APPLIED';
     comment?: string;
     roundingMethod?: 'UP' | 'DOWN';
@@ -39,6 +43,7 @@ export interface PrepareClientPriceItemsResponse {
     counterpartyName: string;
     priceTypeId?: string;
     priceTypeName: string;
+    priceTypeIsVat?: boolean;
     items: ClientPriceDocumentItem[];
 }
 
@@ -48,9 +53,14 @@ export interface ActiveClientDiscount {
     productId: string;
     productCode: string;
     productName: string;
+    priceTypeIsVat?: boolean;
     discountPercent: number;
     documentId?: string;
     roundingMethod?: 'UP' | 'DOWN';
     roundingValue?: number;
+    basePrice?: number;
+    basePriceWithVat?: number | null;
     finalPrice?: number;
+    finalPriceNoVat?: number;
+    finalPriceWithVat?: number | null;
 }
