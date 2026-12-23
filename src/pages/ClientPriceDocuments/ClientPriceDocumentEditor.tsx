@@ -605,7 +605,7 @@ export default function ClientPriceDocumentEditor() {
             {/* Products Table */}
             <div className="bg-white shadow-sm border border-gray-200 overflow-x-auto rounded-xl">
                 {(() => {
-                    const totalCols = priceTypeIsVat ? 7 : 6;
+                    const totalCols = priceTypeIsVat ? 8 : 6;
                     return (
                 <table className="min-w-full divide-y divide-gray-200">
                     <thead className="bg-gray-50">
@@ -614,11 +614,14 @@ export default function ClientPriceDocumentEditor() {
                             <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Найменування товару</th>
                             <th className="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider w-28">Вхід (грн)</th>
                             <th className="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider w-32">
-                                Базова ціна (грн)
-                                {priceTypeIsVat && (
-                                    <span className="block text-[10px] font-normal normal-case text-gray-400">(без ПДВ)</span>
-                                )}
+                                {priceTypeIsVat ? 'Базова без ПДВ (грн)' : 'Базова ціна (грн)'}
                             </th>
+                            {priceTypeIsVat && (
+                                <th className="px-4 py-3 text-right text-xs font-semibold text-purple-700 uppercase tracking-wider w-32 bg-purple-50/50">
+                                    Базова з ПДВ (грн)
+                                    <span className="block text-[10px] font-normal normal-case text-purple-500">(× 1.2)</span>
+                                </th>
+                            )}
                             <th className="px-4 py-3 text-center text-xs font-semibold text-indigo-600 uppercase tracking-wider w-36">Дод. знижка (%)</th>
                             <th className="px-4 py-3 text-right text-xs font-semibold text-emerald-700 uppercase tracking-wider w-36">
                                 {priceTypeIsVat ? 'Кінцева без ПДВ (грн)' : 'Кінцева ціна (грн)'}
@@ -658,6 +661,8 @@ export default function ClientPriceDocumentEditor() {
                                         </tr>
                                         {groupedItems[category].sort((a, b) => (a.productName || '').localeCompare(b.productName || '')).map((item) => {
                                             rowNum += 1;
+                                            const basePriceNoVat = Number(item.basePrice || 0);
+                                            const basePriceWithVat = priceNoVatToWithVat(basePriceNoVat);
                                             const finalPriceNoVat = Number(item.finalPrice || 0);
                                             const finalPriceWithVat = priceNoVatToWithVat(finalPriceNoVat);
                                             return (
@@ -673,8 +678,13 @@ export default function ClientPriceDocumentEditor() {
                                                     {item.costPrice ? item.costPrice.toFixed(2) : '0.00'}
                                                 </td>
                                                 <td className="px-4 py-3 text-sm text-right text-gray-700 font-medium font-mono">
-                                                    {item.basePrice ? item.basePrice.toFixed(2) : '0.00'}
+                                                    {basePriceNoVat.toFixed(2)}
                                                 </td>
+                                                {priceTypeIsVat && (
+                                                    <td className="px-4 py-3 text-sm text-right text-purple-700 font-medium font-mono bg-purple-50/40">
+                                                        {basePriceWithVat.toFixed(2)}
+                                                    </td>
+                                                )}
                                                 <td className="px-4 py-3 text-center">
                                                     <input
                                                         type="number"
