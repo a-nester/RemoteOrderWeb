@@ -139,7 +139,11 @@ export default function PriceDocumentEditor() {
             if (isNew) {
                 savedDoc = await PriceDocumentsService.createDocument(document);
             } else if (id) {
-                // If existing, we update it
+                // If editing an already APPLIED price document, unpost it first so re-applying
+                // cleanly updates PriceJournal and Product.prices instead of failing with 400.
+                if (document.status === 'APPLIED') {
+                    await PriceDocumentsService.unpostDocument(id);
+                }
                 savedDoc = await PriceDocumentsService.updateDocument(id, document);
             }
             
@@ -168,7 +172,7 @@ export default function PriceDocumentEditor() {
             }
         } catch (error: any) {
             console.error('Error saving document', error);
-            setNotification({ type: 'error', message: error.message || 'Failed to save document' });
+            setNotification({ type: 'error', message: error.response?.data?.error || error.message || 'Failed to save document' });
         }
     };
 
