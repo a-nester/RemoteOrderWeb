@@ -3,11 +3,20 @@ import { useNavigate } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { PriceDocumentsService } from '../../services/priceDocuments.service';
 import type { PriceDocument } from '../../types/priceDocument';
+import { useListHighlight, HIGHLIGHT_ROW_CLASS } from '../../hooks/useListHighlight';
 
 export default function PriceDocumentList() {
     const [documents, setDocuments] = useState<PriceDocument[]>([]);
     const [loading, setLoading] = useState(true);
     const navigate = useNavigate();
+    const { isHighlighted, getHighlightProps, rememberItem } = useListHighlight({
+        ready: !loading,
+    });
+
+    const openDocument = (docId: string) => {
+        rememberItem(docId);
+        navigate(`/price-documents/${docId}`);
+    };
 
     useEffect(() => {
         loadDocuments();
@@ -54,8 +63,17 @@ export default function PriceDocumentList() {
                         ) : documents.length === 0 ? (
                             <tr><td colSpan={5} className="px-6 py-4 text-center text-gray-500">No documents found</td></tr>
                         ) : (
-                            documents.map((doc) => (
-                                <tr key={doc.id} className="hover:bg-gray-50 cursor-pointer" onClick={() => navigate(`/price-documents/${doc.id}`)}>
+                            documents.map((doc) => {
+                                const highlighted = isHighlighted(doc.id);
+                                return (
+                                <tr
+                                    {...getHighlightProps(doc.id)}
+                                    key={doc.id}
+                                    className={`cursor-pointer ${
+                                        highlighted ? HIGHLIGHT_ROW_CLASS : 'hover:bg-gray-50'
+                                    }`}
+                                    onClick={() => openDocument(doc.id)}
+                                >
                                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                                         {new Date(doc.date).toLocaleDateString()}
                                     </td>
@@ -77,7 +95,7 @@ export default function PriceDocumentList() {
                                             className="text-indigo-600 hover:text-indigo-900 mr-4"
                                             onClick={(e) => {
                                                 e.stopPropagation();
-                                                navigate(`/price-documents/${doc.id}`);
+                                                openDocument(doc.id);
                                             }}
                                         >
                                             View
@@ -136,7 +154,8 @@ export default function PriceDocumentList() {
                                         )}
                                     </td>
                                 </tr>
-                            ))
+                                );
+                            })
                         )}
                     </tbody>
                 </table>

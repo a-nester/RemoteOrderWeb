@@ -1,9 +1,10 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { SearchInput } from '../../components/SearchInput';
 import { Plus, Printer, Edit, Trash2, Search, Truck, AlertCircle } from 'lucide-react';
 import { RouteSheetService } from '../../services/routeSheet.service';
 import type { RouteSheet } from '../../types/routeSheet';
 import RouteSheetModal from '../../components/RouteSheetModal';
+import { useListHighlight, HIGHLIGHT_ROW_CLASS } from '../../hooks/useListHighlight';
 
 export default function RouteSheetList() {
 
@@ -50,6 +51,10 @@ export default function RouteSheetList() {
     // Modal state
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedRouteSheetId, setSelectedRouteSheetId] = useState<string | null>(null);
+    const lastSavedIdRef = useRef<string | null>(null);
+    const { isHighlighted, getHighlightProps, triggerHighlight } = useListHighlight({
+        ready: !loading,
+    });
 
     const loadData = async () => {
         setLoading(true);
@@ -288,8 +293,18 @@ export default function RouteSheetList() {
                                 </td>
                             </tr>
                         ) : (
-                            filteredRouteSheets.map((rs) => (
-                                <tr key={rs.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                            filteredRouteSheets.map((rs) => {
+                                const highlighted = isHighlighted(rs.id);
+                                return (
+                                <tr
+                                    {...getHighlightProps(rs.id)}
+                                    key={rs.id}
+                                    className={
+                                        highlighted
+                                            ? HIGHLIGHT_ROW_CLASS
+                                            : 'hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors'
+                                    }
+                                >
                                     <td className="px-4 py-3 font-bold text-gray-900 dark:text-white whitespace-nowrap">
                                         № {rs.number}
                                     </td>
@@ -337,7 +352,8 @@ export default function RouteSheetList() {
                                         </div>
                                     </td>
                                 </tr>
-                            ))
+                                );
+                            })
                         )}
                     </tbody>
                 </table>
@@ -346,9 +362,17 @@ export default function RouteSheetList() {
             {/* Route Sheet Modal for Create & Edit */}
             <RouteSheetModal
                 isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
+                onClose={() => {
+                    const targetId = lastSavedIdRef.current || selectedRouteSheetId;
+                    lastSavedIdRef.current = null;
+                    setIsModalOpen(false);
+                    if (targetId) triggerHighlight(targetId);
+                }}
                 routeSheetId={selectedRouteSheetId}
-                onSaved={() => loadData()}
+                onSaved={(saved) => {
+                    if (saved?.id) lastSavedIdRef.current = saved.id;
+                    loadData();
+                }}
             />
         </div>
     );

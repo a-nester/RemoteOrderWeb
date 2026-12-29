@@ -17,6 +17,7 @@ import type { ActiveClientDiscount } from '../types/clientPriceDocument';
 import PriceListModal from '../components/PriceListModal';
 import { generateExcelPriceList } from '../utils/priceList.utils';
 import { BASE_URL } from '../constants/api';
+import { useListHighlight, HIGHLIGHT_ROW_CLASS } from '../hooks/useListHighlight';
 
 export default function Products() {
   return (
@@ -29,6 +30,9 @@ export default function Products() {
 function ProductsContent() {
   const { products, loading, error, loadProducts } = useProductsStore();
   const navigate = useNavigate();
+  const { isHighlighted, getHighlightProps, rememberItem } = useListHighlight({
+    ready: !loading && products.length > 0,
+  });
   const [priceTypes, setPriceTypes] = useState<PriceType[]>([]);
   const [selectedPriceType, setSelectedPriceType] = useState<string>('standard');
   const [organization, setOrganization] = useState<Organization | null>(null);
@@ -299,8 +303,18 @@ function ProductsContent() {
                   </td>
                 </tr>
                 {/* Product Rows */}
-                {group.items.map((product) => (
-                  <tr key={product.id} className="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                {group.items.map((product) => {
+                  const highlighted = isHighlighted(product.id);
+                  return (
+                  <tr
+                    {...getHighlightProps(product.id)}
+                    key={product.id}
+                    className={
+                      highlighted
+                        ? HIGHLIGHT_ROW_CLASS
+                        : "hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                    }
+                  >
                     <td className="px-3 py-4 max-w-[200px]">
                       <div className="flex items-center">
                         <div className="h-10 w-10 flex-shrink-0">
@@ -337,14 +351,18 @@ function ProductsContent() {
                     </td>
                     <td className="px-3 py-4 whitespace-nowrap text-right text-sm font-medium">
                       <button 
-                          onClick={() => navigate(`/products/${product.id}`)}
+                          onClick={() => {
+                            rememberItem(product.id);
+                            navigate(`/products/${product.id}`);
+                          }}
                           className="text-indigo-600 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300"
                       >
                           Edit
                       </button>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </React.Fragment>
             ))}
           </tbody>

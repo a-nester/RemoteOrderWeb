@@ -4,6 +4,7 @@ import { useProductsStore } from '../store/products.store';
 import Layout from '../components/Layout';
 import { Save, ArrowLeft, Image as ImageIcon } from 'lucide-react';
 import { BASE_URL } from '../constants/api';
+import { buildHighlightState } from '../hooks/useListHighlight';
 
 export default function ProductForm() {
   const { id } = useParams<{ id: string }>();
@@ -91,6 +92,7 @@ export default function ProductForm() {
     e.preventDefault();
 
     try {
+      let savedId: string | undefined = id;
       if (isEditMode && id) {
         const productToUpdate = products.find((p) => p.id === id);
         if (!productToUpdate) return;
@@ -117,7 +119,7 @@ export default function ProductForm() {
       } else {
         const prices = { standard: parseFloat(formData.price) || 0 };
         
-        await addProduct({
+        const created = await addProduct({
           name: formData.name,
           officialName: formData.officialName.trim() || null,
           category: formData.category,
@@ -131,8 +133,9 @@ export default function ProductForm() {
           photos: [], // Default empty
           isDeleted: false
         }, imageFile || undefined); // Pass imageFile
+        savedId = created?.id;
       }
-      navigate('/products');
+      navigate('/products', { state: buildHighlightState(savedId) });
     } catch (err) {
       console.error("Failed to save product:", err);
     }
@@ -142,7 +145,7 @@ export default function ProductForm() {
     <Layout title={isEditMode ? 'Edit Product' : 'Add Product'}>
       <div className="max-w-2xl mx-auto">
         <button 
-            onClick={() => navigate('/products')}
+            onClick={() => navigate('/products', { state: buildHighlightState(id) })}
             className="mb-6 flex items-center text-gray-600 hover:text-gray-900 transition-colors"
         >
             <ArrowLeft className="mr-2 h-4 w-4" />

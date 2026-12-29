@@ -5,6 +5,7 @@ import type { Counterparty, CounterpartyGroup } from "../../types/counterparty";
 import { CounterpartyService } from "../../services/counterparty.service";
 import CounterpartyForm from "./CounterpartyForm";
 import { Plus, UserPlus, Folder, ArrowLeft, ChevronRight, CornerLeftUp, Home } from "lucide-react";
+import { useListHighlight, HIGHLIGHT_ROW_CLASS } from "../../hooks/useListHighlight";
 
 export default function Counterparties() {
   const { t } = useTranslation();
@@ -22,6 +23,9 @@ export default function Counterparties() {
     useState<Counterparty | null>(null);
   const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
   const [newGroupName, setNewGroupName] = useState("");
+  const { isHighlighted, getHighlightProps, triggerHighlight } = useListHighlight({
+    ready: !loading,
+  });
 
   useEffect(() => {
     loadData();
@@ -54,13 +58,17 @@ export default function Counterparties() {
 
   const handleSaveCounterparty = async (data: Partial<Counterparty>) => {
     try {
+      let targetId: string | undefined;
       if (editingCounterparty) {
-        await CounterpartyService.update(editingCounterparty.id, data);
+        const updated = await CounterpartyService.update(editingCounterparty.id, data);
+        targetId = updated?.id || editingCounterparty.id;
       } else {
-        await CounterpartyService.create(data);
+        const created = await CounterpartyService.create(data);
+        targetId = created?.id;
       }
       setIsFormOpen(false);
-      loadData();
+      await loadData();
+      if (targetId) triggerHighlight(targetId);
     } catch (error: any) {
       console.error("Failed to save counterparty", error);
       const message = error?.response?.data?.error || "Не вдалося зберегти контрагента";
@@ -71,13 +79,14 @@ export default function Counterparties() {
   const handleCreateGroup = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await CounterpartyService.createGroup(
+      const created = await CounterpartyService.createGroup(
         newGroupName,
         currentGroupId || undefined,
       );
       setNewGroupName("");
       setIsGroupModalOpen(false);
-      loadData();
+      await loadData();
+      if (created?.id) triggerHighlight(`group-${created.id}`);
     } catch (error) {
       console.error("Failed to create group", error);
     }
@@ -121,11 +130,13 @@ export default function Counterparties() {
 
   const handleNavigateUp = () => {
     if (!currentGroup) return;
+    const leavingGroupId = currentGroup.id;
     const parentId =
       currentGroup.parentId && groupsById.has(currentGroup.parentId)
         ? currentGroup.parentId
         : null;
     navigateToGroup(parentId);
+    triggerHighlight(`group-${leavingGroupId}`);
   };
 
   const filteredCounterparties = counterparties.filter((cp) =>
@@ -267,10 +278,17 @@ export default function Counterparties() {
             {/* Render Subgroups */}
             {currentGroups.map((group) => {
               const count = getGroupChildrenCount(group.id);
+              const groupRowKey = `group-${group.id}`;
+              const highlighted = isHighlighted(groupRowKey);
               return (
                 <tr
-                  key={`group-${group.id}`}
-                  className="hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer"
+                  {...getHighlightProps(groupRowKey)}
+                  key={groupRowKey}
+                  className={`cursor-pointer ${
+                    highlighted
+                      ? HIGHLIGHT_ROW_CLASS
+                      : "hover:bg-gray-50 dark:hover:bg-gray-700"
+                  }`}
                   onClick={() => navigateToGroup(group.id)}
                 >
                   <td className="px-6 py-4 whitespace-nowrap">
@@ -302,10 +320,17 @@ export default function Counterparties() {
             )}
 
             {/* Render Counterparties */}
-            {filteredCounterparties.map((cp) => (
+            {filteredCounterparties.map((cp) => {
+              const highlighted = isHighlighted(cp.id);
+              return (
               <tr
+                {...getHighlightProps(cp.id)}
                 key={cp.id}
-                className="hover:bg-gray-50 dark:hover:bg-gray-700"
+                className={
+                  highlighted
+                    ? HIGHLIGHT_ROW_CLASS
+                    : "hover:bg-gray-50 dark:hover:bg-gray-700"
+                }
               >
                 <td className="px-6 py-4 whitespace-nowrap">
                   <div className="text-sm font-medium text-gray-900 dark:text-white">
@@ -356,7 +381,8 @@ export default function Counterparties() {
                   </button>
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -367,7 +393,11 @@ export default function Counterparties() {
           groups={groups}
           defaultGroupId={editingCounterparty ? undefined : currentGroupId || undefined}
           onSave={handleSaveCounterparty}
-          onCancel={() => setIsFormOpen(false)}
+          onCancel={() => {
+            const editedId = editingCounterparty?.id;
+            setIsFormOpen(false);
+            if (editedId) triggerHighlight(editedId);
+          }}
         />
       )}
 

@@ -4,10 +4,13 @@ import type { Order } from "../../types/order";
 import { OrderStatus } from "../../types/order";
 import { Edit, Eye, ArrowUp, ArrowDown } from "lucide-react";
 import DocumentActionsDropdown from "../../components/DocumentActionsDropdown";
-import { useLocation } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAuthStore } from "../../store/auth.store";
 import { AuthService } from "../../services/auth.service";
+import {
+  useListHighlight,
+  HIGHLIGHT_ROW_CLASS,
+} from "../../hooks/useListHighlight";
 
 interface OrderListProps {
   orders: Order[];
@@ -25,28 +28,7 @@ const OrderList: React.FC<OrderListProps> = ({
   onStatusChange,
 }) => {
   const { t } = useTranslation();
-  const location = useLocation();
-  const [highlightId, setHighlightId] = useState<string | null>(
-    location.state?.highlight || null,
-  );
-
-  useEffect(() => {
-    if (highlightId) {
-      setTimeout(() => {
-        const el = document.getElementById(`row-${highlightId}`);
-        if (el) {
-          el.scrollIntoView({ behavior: "smooth", block: "center" });
-        }
-      }, 300);
-
-      const timer = setTimeout(() => {
-        setHighlightId(null);
-        // Clear history state to prevent re-highlighting on reload
-        window.history.replaceState({}, document.title);
-      }, 3000);
-      return () => clearTimeout(timer);
-    }
-  }, [highlightId, orders]); // add orders to guarantee it triggers after render if data arrives late
+  const { isHighlighted, getHighlightProps, rememberItem } = useListHighlight();
 
   const { user, setPreferences } = useAuthStore();
   const defaultSort = user?.preferences?.orderSort || "desc"; // Match initial requirement descending
@@ -160,15 +142,18 @@ const OrderList: React.FC<OrderListProps> = ({
             </tr>
           ) : (
             sortedOrders.map((order) => {
-                const isHighlighted = order.id === highlightId;
+                const highlighted = isHighlighted(order.id);
                 return (
                   <tr
-                    id={`row-${order.id}`}
+                    {...getHighlightProps(order.id)}
                     key={order.id}
-                    onClick={() => onView && onView(order)}
+                    onClick={() => {
+                      rememberItem(order.id);
+                      onView && onView(order);
+                    }}
                     className={`cursor-pointer ${
-                      isHighlighted
-                        ? "bg-green-100 dark:bg-green-900/40 transition-colors duration-1000"
+                      highlighted
+                        ? HIGHLIGHT_ROW_CLASS
                         : "hover:bg-gray-50 dark:hover:bg-gray-700/50"
                     }`}
                   >
@@ -219,6 +204,7 @@ const OrderList: React.FC<OrderListProps> = ({
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
+                              rememberItem(order.id);
                               onView(order);
                             }}
                             className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
@@ -227,16 +213,19 @@ const OrderList: React.FC<OrderListProps> = ({
                             <Eye size={18} />
                           </button>
                         )}
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onEdit(order);
-                          }}
-                          className="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300"
-                          title={t("common.edit", "Edit")}
-                        >
-                          <Edit size={18} />
-                        </button>
+                        {onEdit && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              rememberItem(order.id);
+                              onEdit(order);
+                            }}
+                            className="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300"
+                            title={t("common.edit", "Edit")}
+                          >
+                            <Edit size={18} />
+                          </button>
+                        )}
 
                         <DocumentActionsDropdown
                           isPosted={["ACCEPTED", "COMPLETED"].includes(

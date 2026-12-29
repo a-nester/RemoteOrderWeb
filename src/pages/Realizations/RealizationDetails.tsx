@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   ArrowLeft,
@@ -31,10 +31,12 @@ import {
 } from "../../utils/officialDocsExport";
 import { getRealizationVatBreakdown } from "../../utils/vat.utils";
 import { useAuthStore } from "../../store/auth.store";
+import { buildHighlightState } from "../../hooks/useListHighlight";
 
 export default function RealizationDetails() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const { t } = useTranslation();
   const user = useAuthStore((state) => state.user);
   const canUnpost = user?.role === 'admin' || (user as any)?.permissions?.canUnpostRealization === true;
@@ -501,7 +503,12 @@ export default function RealizationDetails() {
         } mb-6 md:mb-8 print:hidden`}
       >
         <button
-          onClick={() => navigate("/realizations")}
+          onClick={() => {
+            const backPath =
+              (location.state as { from?: string } | null)?.from ||
+              "/realizations";
+            navigate(backPath, { state: buildHighlightState(id) });
+          }}
           className="flex items-center text-sm md:text-base text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white shrink-0 self-start md:self-auto"
         >
           <ArrowLeft className="mr-1.5 md:mr-2" size={20} />

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { PriceTypesService } from '../services/priceTypes.service';
 import type { PriceType } from '../types/priceType';
 import { useTranslation } from 'react-i18next';
+import { useListHighlight, HIGHLIGHT_ROW_CLASS } from '../hooks/useListHighlight';
 
 export default function PriceTypes() {
     const { t } = useTranslation();
@@ -13,6 +14,9 @@ export default function PriceTypes() {
     const [editingType, setEditingType] = useState<PriceType | null>(null);
     const [formData, setFormData] = useState({ name: '', slug: '', currency: 'UAH', isVat: false });
     const [convertingId, setConvertingId] = useState<string | null>(null);
+    const { isHighlighted, getHighlightProps, triggerHighlight } = useListHighlight({
+        ready: !loading,
+    });
 
     useEffect(() => {
         loadData();
@@ -44,13 +48,17 @@ export default function PriceTypes() {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         try {
+            let targetId: string | undefined;
             if (editingType) {
-                await PriceTypesService.update(editingType.id, formData);
+                const updated = await PriceTypesService.update(editingType.id, formData);
+                targetId = updated?.id ? String(updated.id) : editingType.id;
             } else {
-                await PriceTypesService.create(formData);
+                const created = await PriceTypesService.create(formData);
+                targetId = created?.id ? String(created.id) : undefined;
             }
             setIsModalOpen(false);
-            loadData();
+            await loadData();
+            if (targetId) triggerHighlight(targetId);
         } catch (error) {
             console.error("Failed to save price type", error);
             alert("Failed to save price type");
@@ -104,8 +112,18 @@ export default function PriceTypes() {
                         </tr>
                     </thead>
                     <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                        {priceTypes.map((pt) => (
-                            <tr key={pt.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                        {priceTypes.map((pt) => {
+                            const highlighted = isHighlighted(pt.id);
+                            return (
+                            <tr
+                                {...getHighlightProps(pt.id)}
+                                key={pt.id}
+                                className={
+                                    highlighted
+                                        ? HIGHLIGHT_ROW_CLASS
+                                        : 'hover:bg-gray-50 dark:hover:bg-gray-700'
+                                }
+                            >
                                 <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-white">{pt.name}</td>
                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">{pt.slug}</td>
                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">{pt.currency || 'UAH'}</td>
@@ -152,7 +170,8 @@ export default function PriceTypes() {
                                     </button>
                                 </td>
                             </tr>
-                        ))}
+                            );
+                        })}
                     </tbody>
                 </table>
             </div>
@@ -217,7 +236,11 @@ export default function PriceTypes() {
                             <div className="flex justify-end gap-3 mt-6">
                                 <button
                                     type="button"
-                                    onClick={() => setIsModalOpen(false)}
+                                    onClick={() => {
+                                        const editedId = editingType?.id;
+                                        setIsModalOpen(false);
+                                        if (editedId) triggerHighlight(editedId);
+                                    }}
                                     className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
                                 >
                                     Cancel

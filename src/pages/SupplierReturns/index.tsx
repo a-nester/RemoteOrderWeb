@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { SearchInput } from "../../components/SearchInput";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   Plus,
   Eye,
@@ -15,13 +15,17 @@ import { supplierReturnService as SupplierReturnService, type SupplierReturn } f
 import DocumentActionsDropdown from "../../components/DocumentActionsDropdown";
 import { useAuthStore } from "../../store/auth.store";
 import { AuthService } from "../../services/auth.service";
+import {
+  useListHighlight,
+  HIGHLIGHT_ROW_CLASS,
+  HIGHLIGHT_CARD_CLASS,
+} from "../../hooks/useListHighlight";
 
 import DateQuickFilter, { getPresetDateRange } from "../../components/DateQuickFilter";
 
 export default function SupplierReturnList() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const location = useLocation();
 
   const [supplierReturns, setSupplierReturns] = useState<SupplierReturn[]>([]);
   const [loading, setLoading] = useState(true);
@@ -60,26 +64,14 @@ export default function SupplierReturnList() {
     return range ? range.end : "";
   });
 
-  const [highlightId, setHighlightId] = useState<string | null>(
-    location.state?.highlight || null,
-  );
+  const { isHighlighted, getHighlightProps, rememberItem } = useListHighlight({
+    ready: !loading,
+  });
 
-  useEffect(() => {
-    if (highlightId) {
-      setTimeout(() => {
-        const el = document.getElementById(`row-${highlightId}`);
-        if (el) {
-          el.scrollIntoView({ behavior: "smooth", block: "center" });
-        }
-      }, 300);
-
-      const timer = setTimeout(() => {
-        setHighlightId(null);
-        window.history.replaceState({}, document.title);
-      }, 3000);
-      return () => clearTimeout(timer);
-    }
-  }, [highlightId, supplierReturns]);
+  const openSupplierReturn = (id: string) => {
+    rememberItem(id);
+    navigate(`/supplier-returns/${id}`);
+  };
 
   useEffect(() => {
     localStorage.setItem("supplier_return_date_preset", datePreset);
@@ -277,15 +269,15 @@ export default function SupplierReturnList() {
           </thead>
           <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
             {filteredAndSortedSupplierReturns.map((item: SupplierReturn) => {
-              const isHighlighted = item.id === highlightId;
+              const highlighted = isHighlighted(item.id);
               return (
                 <tr
-                  id={`row-${item.id}`}
+                  {...getHighlightProps(item.id)}
                   key={item.id}
-                  onClick={() => navigate(`/supplier-returns/${item.id}`)}
+                  onClick={() => openSupplierReturn(item.id)}
                   className={`cursor-pointer ${
-                    isHighlighted
-                      ? "bg-green-100 dark:bg-green-900/40 transition-colors duration-1000"
+                    highlighted
+                      ? HIGHLIGHT_ROW_CLASS
                       : "hover:bg-gray-50 dark:hover:bg-gray-700/50"
                   }`}
                 >
@@ -313,7 +305,7 @@ export default function SupplierReturnList() {
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          navigate(`/supplier-returns/${item.id}`);
+                          openSupplierReturn(item.id);
                         }}
                         className="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300 mr-2"
                       >
@@ -350,11 +342,18 @@ export default function SupplierReturnList() {
 
       {/* Mobile View */}
       <div className="md:hidden space-y-4 px-4">
-        {filteredAndSortedSupplierReturns.map((item: SupplierReturn) => (
+        {filteredAndSortedSupplierReturns.map((item: SupplierReturn) => {
+          const highlighted = isHighlighted(item.id);
+          return (
           <div
+            {...getHighlightProps(item.id)}
             key={item.id}
-            onClick={() => navigate(`/supplier-returns/${item.id}`)}
-            className="bg-white dark:bg-gray-800 shadow rounded-lg p-3 space-y-1 cursor-pointer hover:shadow-md transition-shadow"
+            onClick={() => openSupplierReturn(item.id)}
+            className={`shadow rounded-lg p-3 space-y-1 cursor-pointer hover:shadow-md transition-shadow ${
+              highlighted
+                ? HIGHLIGHT_CARD_CLASS
+                : "bg-white dark:bg-gray-800"
+            }`}
           >
             <div className="flex justify-between items-start">
               <div>
@@ -382,7 +381,7 @@ export default function SupplierReturnList() {
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    navigate(`/supplier-returns/${item.id}`);
+                    openSupplierReturn(item.id);
                   }}
                   className="p-2 text-indigo-600 dark:text-indigo-400"
                 >
@@ -405,7 +404,8 @@ export default function SupplierReturnList() {
               </div>
             </div>
           </div>
-        ))}
+          );
+        })}
 
         {filteredAndSortedSupplierReturns.length === 0 && (
           <div className="text-center text-gray-500 dark:text-gray-400 py-8">

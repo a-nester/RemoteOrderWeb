@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { SearchInput } from "../../components/SearchInput";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   Plus,
   Eye,
@@ -21,11 +21,15 @@ import DocumentActionsDropdown from "../../components/DocumentActionsDropdown";
 import RouteSheetModal from "../../components/RouteSheetModal";
 import { useAuthStore } from "../../store/auth.store";
 import { AuthService } from "../../services/auth.service";
+import {
+  useListHighlight,
+  HIGHLIGHT_ROW_CLASS,
+  HIGHLIGHT_CARD_CLASS,
+} from "../../hooks/useListHighlight";
 
 export default function RealizationList() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const location = useLocation();
 
   const [realizations, setRealizations] = useState<Realization[]>([]);
   const [loading, setLoading] = useState(true);
@@ -118,26 +122,14 @@ export default function RealizationList() {
     return range ? range.end : "";
   });
 
-  const [highlightId, setHighlightId] = useState<string | null>(
-    location.state?.highlight || null,
-  );
+  const { isHighlighted, getHighlightProps, rememberItem } = useListHighlight({
+    ready: !loading,
+  });
 
-  useEffect(() => {
-    if (highlightId) {
-      setTimeout(() => {
-        const el = document.getElementById(`row-${highlightId}`);
-        if (el) {
-          el.scrollIntoView({ behavior: "smooth", block: "center" });
-        }
-      }, 300);
-
-      const timer = setTimeout(() => {
-        setHighlightId(null);
-        window.history.replaceState({}, document.title);
-      }, 3000);
-      return () => clearTimeout(timer);
-    }
-  }, [highlightId, realizations]);
+  const openRealization = (id: string) => {
+    rememberItem(id);
+    navigate(`/realizations/${id}`);
+  };
 
   useEffect(() => {
     localStorage.setItem("realization_status_filter", statusFilter);
@@ -613,18 +605,18 @@ export default function RealizationList() {
           </thead>
           <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
             {filteredAndSortedRealizations.map((item: Realization) => {
-              const isHighlighted = item.id === highlightId;
+              const highlighted = isHighlighted(item.id);
               const isDraft =
                 item.status !== "POSTED" && item.status !== "CANCELED";
               const isSelected = isDraft && selectedIds.has(item.id);
               return (
                 <tr
-                  id={`row-${item.id}`}
+                  {...getHighlightProps(item.id)}
                   key={item.id}
-                  onClick={() => navigate(`/realizations/${item.id}`)}
+                  onClick={() => openRealization(item.id)}
                   className={`cursor-pointer ${
-                    isHighlighted
-                      ? "bg-green-100 dark:bg-green-900/40 transition-colors duration-1000"
+                    highlighted
+                      ? HIGHLIGHT_ROW_CLASS
                       : isSelected
                         ? "bg-emerald-50/70 dark:bg-emerald-900/20"
                         : "hover:bg-gray-50 dark:hover:bg-gray-700/50"
@@ -668,7 +660,7 @@ export default function RealizationList() {
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          navigate(`/realizations/${item.id}`);
+                          openRealization(item.id);
                         }}
                         className="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300 mr-2"
                       >
@@ -745,17 +737,21 @@ export default function RealizationList() {
           </div>
         )}
         {filteredAndSortedRealizations.map((item: Realization) => {
+          const highlighted = isHighlighted(item.id);
           const isDraft =
             item.status !== "POSTED" && item.status !== "CANCELED";
           const isSelected = isDraft && selectedIds.has(item.id);
           return (
           <div
+            {...getHighlightProps(item.id)}
             key={item.id}
-            onClick={() => navigate(`/realizations/${item.id}`)}
+            onClick={() => openRealization(item.id)}
             className={`shadow rounded-lg p-2 space-y-1 cursor-pointer hover:shadow-md transition-shadow ${
-              isSelected
-                ? "bg-emerald-50 dark:bg-emerald-900/20 ring-1 ring-emerald-400"
-                : "bg-white dark:bg-gray-800"
+              highlighted
+                ? HIGHLIGHT_CARD_CLASS
+                : isSelected
+                  ? "bg-emerald-50 dark:bg-emerald-900/20 ring-1 ring-emerald-400"
+                  : "bg-white dark:bg-gray-800"
             }`}
           >
             <div className="flex justify-between items-center gap-2">
@@ -794,7 +790,7 @@ export default function RealizationList() {
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    navigate(`/realizations/${item.id}`);
+                    openRealization(item.id);
                   }}
                   className="p-2 text-indigo-600 dark:text-indigo-400"
                 >

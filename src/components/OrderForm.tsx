@@ -30,6 +30,7 @@ import ImportBuyerReturnsModal from "./modals/ImportBuyerReturnsModal";
 import type { BuyerReturnItem } from "../services/buyerReturnService";
 import { ClientPriceDocumentsService } from "../services/clientPriceDocuments.service";
 import type { ActiveClientDiscount } from "../types/clientPriceDocument";
+import { buildHighlightState } from "../hooks/useListHighlight";
 import { getEffectiveProductPrice } from "../utils/price.utils";
 import { calculateVatDocumentTotals, priceNoVatToWithVat, round2 } from "../utils/vat.utils";
 
@@ -668,7 +669,11 @@ export default function OrderForm({
       <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between px-2 sm:px-0 mt-3 sm:mt-0">
         <div className="flex items-center min-w-0">
           <button
-            onClick={() => navigate(backUrl)}
+            onClick={() =>
+              navigate(backUrl, {
+                state: buildHighlightState(initialData?.id),
+              })
+            }
             className="mr-3 md:mr-4 text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white shrink-0"
           >
             <ArrowLeft size={24} />

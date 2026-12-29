@@ -70,7 +70,7 @@ export default function OrdersArchive() {
     };
 
     const handleViewOrder = (order: Order) => {
-        navigate(`/orders/${order.id}`);
+        navigate(`/orders/${order.id}`, { state: { from: '/orders/archive' } });
     };
 
     return (

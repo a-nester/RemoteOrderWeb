@@ -13,7 +13,7 @@ interface InventoryCountModalProps {
   isOpen: boolean;
   onClose: () => void;
   documentId?: string | null;
-  onSuccess: () => void;
+  onSuccess: (savedDocId?: string | null) => void;
 }
 
 export default function InventoryCountModal({ isOpen, onClose, documentId, onSuccess }: InventoryCountModalProps) {
@@ -220,7 +220,7 @@ export default function InventoryCountModal({ isOpen, onClose, documentId, onSuc
         await InventoryCountService.postDocument(savedDocId);
       }
 
-      onSuccess();
+      onSuccess(savedDocId);
       onClose();
     } catch (err: any) {
       console.error(err);
@@ -236,7 +236,7 @@ export default function InventoryCountModal({ isOpen, onClose, documentId, onSuc
     setLoading(true);
     try {
       await InventoryCountService.unpostDocument(documentId);
-      onSuccess();
+      onSuccess(documentId);
       onClose();
     } catch (err: any) {
       console.error(err);

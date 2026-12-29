@@ -5,6 +5,7 @@ import type { StockTransferDocument } from '../../services/stockTransfer.service
 import { OrganizationService } from '../../services/organization.service';
 import type { Warehouse } from '../../types/organization';
 import StockTransferModal from './StockTransferModal';
+import { useListHighlight, HIGHLIGHT_ROW_CLASS } from '../../hooks/useListHighlight';
 
 import DateQuickFilter, { getPresetDateRange } from '../../components/DateQuickFilter';
 
@@ -17,6 +18,9 @@ export default function StockTransferList() {
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingDocId, setEditingDocId] = useState<string | null>(null);
+  const { isHighlighted, getHighlightProps, triggerHighlight } = useListHighlight({
+    ready: !loading,
+  });
 
   const [datePreset, setDatePreset] = useState<string>(() => {
     return localStorage.getItem("stock_transfer_date_preset") || "month";
@@ -216,8 +220,19 @@ export default function StockTransferList() {
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-800">
-              {documents.map((doc, idx) => (
-                <tr key={doc.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+              {documents.map((doc, idx) => {
+                const highlighted = isHighlighted(doc.id);
+                return (
+                <tr
+                  {...getHighlightProps(doc.id)}
+                  key={doc.id}
+                  onClick={() => doc.id && handleOpenEditModal(doc.id)}
+                  className={`cursor-pointer ${
+                    highlighted
+                      ? HIGHLIGHT_ROW_CLASS
+                      : 'hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors'
+                  }`}
+                >
                   <td className="px-4 py-3 text-sm text-gray-500">{idx + 1}</td>
                   <td className="px-4 py-3 text-sm font-bold text-gray-900 dark:text-white">#{doc.number}</td>
                   <td className="px-4 py-3 text-sm text-gray-500">{new Date(doc.date).toLocaleString('uk-UA')}</td>
@@ -245,7 +260,10 @@ export default function StockTransferList() {
                   <td className="px-4 py-3 text-sm text-center">
                     <div className="flex items-center justify-center gap-2">
                       <button
-                        onClick={() => handleOpenEditModal(doc.id!)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleOpenEditModal(doc.id!);
+                        }}
                         className="text-blue-600 hover:text-blue-800 p-1"
                         title="Переглянути/Редагувати/Друк"
                       >
@@ -254,14 +272,20 @@ export default function StockTransferList() {
                       {doc.status !== 'POSTED' && (
                         <>
                           <button
-                            onClick={() => handlePost(doc.id!)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handlePost(doc.id!);
+                            }}
                             className="text-green-600 hover:text-green-800 p-1"
                             title="Провести"
                           >
                             <CheckCircle size={18} />
                           </button>
                           <button
-                            onClick={() => handleDelete(doc.id!)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDelete(doc.id!);
+                            }}
                             className="text-red-600 hover:text-red-800 p-1"
                             title="Видалити"
                           >
@@ -272,7 +296,8 @@ export default function StockTransferList() {
                     </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
               {documents.length === 0 && !loading && (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-gray-500">
@@ -288,9 +313,17 @@ export default function StockTransferList() {
       {/* Modal */}
       <StockTransferModal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        onClose={() => {
+          const closedId = editingDocId;
+          setIsModalOpen(false);
+          if (closedId) triggerHighlight(closedId);
+        }}
         documentId={editingDocId}
-        onSuccess={loadDocuments}
+        onSuccess={(savedDocId) => {
+          const targetId = savedDocId || editingDocId;
+          loadDocuments();
+          if (targetId) triggerHighlight(targetId);
+        }}
       />
     </div>
   );

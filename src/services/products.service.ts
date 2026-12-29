@@ -110,7 +110,7 @@ export const ProductsService = {
     /**
      * CREATE PRODUCT
      */
-    async createProduct(product: Omit<Product, "id" | "createdAt" | "updatedAt">, imageFile?: File): Promise<void> {
+    async createProduct(product: Omit<Product, "id" | "createdAt" | "updatedAt">, imageFile?: File): Promise<Product | undefined> {
         const formData = new FormData();
         formData.append("name", product.name);
         formData.append("officialName", product.officialName || "");
@@ -127,12 +127,13 @@ export const ProductsService = {
             formData.append("photos", imageFile);
         }
 
-        await axios.post(ADMIN_PRODUCTS_URL, formData, {
+        const response = await axios.post(ADMIN_PRODUCTS_URL, formData, {
             headers: {
                 "Content-Type": "multipart/form-data",
                 ...getAuthHeader(),
             },
         });
+        return response.data;
     },
 
     /**

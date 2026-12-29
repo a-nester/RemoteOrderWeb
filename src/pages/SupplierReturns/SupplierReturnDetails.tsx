@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowLeft, Printer, Edit, CheckCircle } from "lucide-react";
 import { supplierReturnService as SupplierReturnService } from "../../services/supplierReturnService";
 import type { SupplierReturn } from "../../services/supplierReturnService";
+import { buildHighlightState } from "../../hooks/useListHighlight";
 
 export default function SupplierReturnDetails() {
   const { id } = useParams<{ id: string }>();
@@ -159,7 +160,9 @@ export default function SupplierReturnDetails() {
       {/* Header / Actions */}
       <div className="flex justify-between items-center mb-8 print:hidden">
         <button
-          onClick={() => navigate("/supplier-returns")}
+          onClick={() =>
+            navigate("/supplier-returns", { state: buildHighlightState(id) })
+          }
           className="flex items-center text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
         >
           <ArrowLeft className="mr-2" size={20} />

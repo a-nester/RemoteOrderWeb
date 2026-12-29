@@ -7,7 +7,7 @@ interface ProductsState {
     loading: boolean;
     error: string | null;
     loadProducts: () => Promise<void>;
-    addProduct: (product: Omit<Product, "id" | "createdAt" | "updatedAt">, imageFile?: File) => Promise<void>;
+    addProduct: (product: Omit<Product, "id" | "createdAt" | "updatedAt">, imageFile?: File) => Promise<Product | undefined>;
     updateProduct: (product: Product, imageFile?: File) => Promise<void>;
     deleteProduct: (id: string) => Promise<void>;
 }
@@ -30,8 +30,9 @@ export const useProductsStore = create<ProductsState>((set, get) => ({
     addProduct: async (product, imageFile) => {
         set({ loading: true, error: null });
         try {
-            await ProductsService.createProduct(product, imageFile);
+            const created = await ProductsService.createProduct(product, imageFile);
             await get().loadProducts();
+            return created;
         } catch (error: any) {
             set({ error: error.message, loading: false });
             throw error;

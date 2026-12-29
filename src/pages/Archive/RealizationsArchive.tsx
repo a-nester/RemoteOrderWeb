@@ -4,12 +4,27 @@ import { useNavigate } from "react-router-dom";
 import { Eye, Archive } from "lucide-react";
 import { RealizationService } from "../../services/realization.service";
 import type { Realization } from "../../types/realization";
+import {
+  useListHighlight,
+  HIGHLIGHT_ROW_CLASS,
+  HIGHLIGHT_CARD_CLASS,
+} from "../../hooks/useListHighlight";
 
 export default function RealizationsArchive() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [realizations, setRealizations] = useState<Realization[]>([]);
+  const { isHighlighted, getHighlightProps, rememberItem } = useListHighlight({
+    ready: !loading,
+  });
+
+  const openRealization = (id: string) => {
+    rememberItem(id);
+    navigate(`/realizations/${id}`, {
+      state: { from: "/realizations/archive" },
+    });
+  };
 
   useEffect(() => {
     loadData();
@@ -81,10 +96,18 @@ export default function RealizationsArchive() {
             </tr>
           </thead>
           <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-            {realizations.map((item) => (
+            {realizations.map((item) => {
+              const highlighted = isHighlighted(item.id);
+              return (
               <tr
+                {...getHighlightProps(item.id)}
                 key={item.id}
-                className="hover:bg-gray-50 dark:hover:bg-gray-700/50 opacity-70"
+                onClick={() => openRealization(item.id)}
+                className={`cursor-pointer opacity-70 ${
+                  highlighted
+                    ? HIGHLIGHT_ROW_CLASS
+                    : "hover:bg-gray-50 dark:hover:bg-gray-700/50"
+                }`}
               >
                 <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-500 dark:text-gray-400 line-through">
                   {item.number}
@@ -107,14 +130,18 @@ export default function RealizationsArchive() {
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                   <button
-                    onClick={() => navigate(`/realizations/${item.id}`)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openRealization(item.id);
+                    }}
                     className="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300"
                   >
                     <Eye size={18} />
                   </button>
                 </td>
               </tr>
-            ))}
+              );
+            })}
             {realizations.length === 0 && (
               <tr>
                 <td
@@ -131,10 +158,18 @@ export default function RealizationsArchive() {
 
       {/* Mobile View */}
       <div className="md:hidden space-y-4 px-4">
-        {realizations.map((item) => (
+        {realizations.map((item) => {
+          const highlighted = isHighlighted(item.id);
+          return (
           <div
+            {...getHighlightProps(item.id)}
             key={item.id}
-            className="bg-white dark:bg-gray-800 shadow rounded-lg p-4 space-y-2 opacity-70"
+            onClick={() => openRealization(item.id)}
+            className={`shadow rounded-lg p-4 space-y-2 opacity-70 cursor-pointer ${
+              highlighted
+                ? HIGHLIGHT_CARD_CLASS
+                : "bg-white dark:bg-gray-800"
+            }`}
           >
             <div className="flex justify-between items-start">
               <div className="line-through text-gray-500">
@@ -157,14 +192,18 @@ export default function RealizationsArchive() {
                 {Number(item.amount).toFixed(2)} {item.currency}
               </span>
               <button
-                onClick={() => navigate(`/realizations/${item.id}`)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openRealization(item.id);
+                }}
                 className="p-2 text-indigo-600 dark:text-indigo-400"
               >
                 <Eye size={20} />
               </button>
             </div>
           </div>
-        ))}
+          );
+        })}
         {realizations.length === 0 && (
           <div className="text-center text-gray-500 py-4">
             Немає видалених реалізацій

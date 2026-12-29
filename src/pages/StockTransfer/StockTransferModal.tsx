@@ -14,7 +14,7 @@ interface StockTransferModalProps {
   isOpen: boolean;
   onClose: () => void;
   documentId?: string | null;
-  onSuccess: () => void;
+  onSuccess: (savedDocId?: string | null) => void;
 }
 
 export default function StockTransferModal({ isOpen, onClose, documentId, onSuccess }: StockTransferModalProps) {
@@ -295,7 +295,7 @@ export default function StockTransferModal({ isOpen, onClose, documentId, onSucc
         await StockTransferService.postDocument(savedDocId);
       }
 
-      onSuccess();
+      onSuccess(savedDocId);
       onClose();
     } catch (err: any) {
       console.error(err);

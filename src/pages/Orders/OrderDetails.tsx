@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { OrderService } from "../../services/order.service";
 import { ProductsService } from "../../services/products.service";
 import { RealizationService } from "../../services/realization.service";
@@ -10,10 +10,12 @@ import type { Organization } from "../../types/organization";
 import { ArrowLeft, Printer, FileText } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { calculateVatDocumentTotals, priceNoVatToWithVat, round2 } from "../../utils/vat.utils";
+import { buildHighlightState } from "../../hooks/useListHighlight";
 
 export default function OrderDetails() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const { t } = useTranslation();
   const [order, setOrder] = useState<Order | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
@@ -68,8 +70,10 @@ export default function OrderDetails() {
 
     setCreatingWaybill(true);
     try {
-      await RealizationService.createFromOrder(order.id);
-      navigate(`/realizations`);
+      const created = await RealizationService.createFromOrder(order.id);
+      navigate(`/realizations`, {
+        state: buildHighlightState((created as any)?.id),
+      });
     } catch (error) {
       console.error(error);
       alert(t("common.error", "Failed to create waybill"));
@@ -107,7 +111,11 @@ export default function OrderDetails() {
       {/* Header / Actions - Hidden on Print */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 print:hidden">
         <button
-          onClick={() => navigate(-1)}
+          onClick={() => {
+            const backPath =
+              (location.state as { from?: string } | null)?.from || "/orders";
+            navigate(backPath, { state: buildHighlightState(id) });
+          }}
           className="flex items-center text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white mb-2 md:mb-0"
         >
           <ArrowLeft className="mr-2" size={20} />

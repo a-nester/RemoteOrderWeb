@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   Plus,
   FileText,
@@ -19,10 +19,14 @@ import DateQuickFilter, {
 } from "../../components/DateQuickFilter";
 import { useAuthStore } from "../../store/auth.store";
 import { AuthService } from "../../services/auth.service";
+import {
+  useListHighlight,
+  HIGHLIGHT_ROW_CLASS,
+  HIGHLIGHT_CARD_CLASS,
+} from "../../hooks/useListHighlight";
 
 export default function GoodsReceiptList() {
   const navigate = useNavigate();
-  const location = useLocation();
 
   const [docs, setDocs] = useState<GoodsReceipt[]>([]);
   const [loading, setLoading] = useState(true);
@@ -58,26 +62,14 @@ export default function GoodsReceiptList() {
     return range ? range.end : "";
   });
 
-  const [highlightId, setHighlightId] = useState<string | null>(
-    (location.state as any)?.highlight || null,
-  );
+  const { isHighlighted, getHighlightProps, rememberItem } = useListHighlight({
+    ready: !loading,
+  });
 
-  useEffect(() => {
-    if (highlightId) {
-      setTimeout(() => {
-        const el = document.getElementById(`row-${highlightId}`);
-        if (el) {
-          el.scrollIntoView({ behavior: "smooth", block: "center" });
-        }
-      }, 300);
-
-      const timer = setTimeout(() => {
-        setHighlightId(null);
-        window.history.replaceState({}, document.title);
-      }, 3000);
-      return () => clearTimeout(timer);
-    }
-  }, [highlightId, docs]);
+  const openReceipt = (id: string) => {
+    rememberItem(id);
+    navigate(`/goods-receipt/${id}`);
+  };
 
   useEffect(() => {
     localStorage.setItem("goods_receipt_status_filter", statusFilter);
@@ -416,15 +408,15 @@ export default function GoodsReceiptList() {
               </tr>
             ) : (
               filteredAndSortedDocs.map((doc) => {
-                const isHighlighted = doc.id === highlightId;
+                const highlighted = isHighlighted(doc.id);
                 return (
                   <tr
-                    id={`row-${doc.id}`}
+                    {...getHighlightProps(doc.id)}
                     key={doc.id}
-                    onClick={() => navigate(`/goods-receipt/${doc.id}`)}
+                    onClick={() => openReceipt(doc.id)}
                     className={`cursor-pointer ${
-                      isHighlighted
-                        ? "bg-green-100 dark:bg-green-900/40 transition-colors duration-1000"
+                      highlighted
+                        ? HIGHLIGHT_ROW_CLASS
                         : "hover:bg-gray-50 dark:hover:bg-gray-700/50"
                     }`}
                   >
@@ -460,7 +452,7 @@ export default function GoodsReceiptList() {
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            navigate(`/goods-receipt/${doc.id}`);
+                            openReceipt(doc.id);
                           }}
                           title="Відкрити документ"
                           className="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300 mr-2"
@@ -540,11 +532,18 @@ export default function GoodsReceiptList() {
             Документів не знайдено
           </div>
         ) : (
-          filteredAndSortedDocs.map((doc) => (
+          filteredAndSortedDocs.map((doc) => {
+            const highlighted = isHighlighted(doc.id);
+            return (
             <div
+              {...getHighlightProps(doc.id)}
               key={doc.id}
-              onClick={() => navigate(`/goods-receipt/${doc.id}`)}
-              className="bg-white dark:bg-gray-800 shadow rounded-lg p-3 space-y-1.5 cursor-pointer hover:shadow-md transition-shadow"
+              onClick={() => openReceipt(doc.id)}
+              className={`shadow rounded-lg p-3 space-y-1.5 cursor-pointer hover:shadow-md transition-shadow ${
+                highlighted
+                  ? HIGHLIGHT_CARD_CLASS
+                  : "bg-white dark:bg-gray-800"
+              }`}
             >
               <div className="flex justify-between items-center">
                 <p className="text-sm font-bold text-gray-900 dark:text-white">
@@ -583,7 +582,7 @@ export default function GoodsReceiptList() {
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
-                      navigate(`/goods-receipt/${doc.id}`);
+                      openReceipt(doc.id);
                     }}
                     className="p-2 text-indigo-600 dark:text-indigo-400"
                   >
@@ -610,7 +609,8 @@ export default function GoodsReceiptList() {
                 </div>
               </div>
             </div>
-          ))
+            );
+          })
         )}
       </div>
     </div>

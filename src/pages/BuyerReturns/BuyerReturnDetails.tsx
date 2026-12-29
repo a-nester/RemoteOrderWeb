@@ -7,6 +7,7 @@ import type { BuyerReturn } from "../../services/buyerReturnService";
 import { OrganizationService } from "../../services/organization.service";
 import type { Organization } from "../../types/organization";
 import { numberToWordsUk } from "../../utils/numberToWords";
+import { buildHighlightState } from "../../hooks/useListHighlight";
 
 export default function BuyerReturnDetails() {
   const { id } = useParams<{ id: string }>();
@@ -123,7 +124,9 @@ export default function BuyerReturnDetails() {
       {/* Header / Actions */}
       <div className="flex justify-between items-center mb-8 print:hidden">
         <button
-          onClick={() => navigate("/buyer-returns")}
+          onClick={() =>
+            navigate("/buyer-returns", { state: buildHighlightState(id) })
+          }
           className="flex items-center text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
         >
           <ArrowLeft className="mr-2" size={20} />

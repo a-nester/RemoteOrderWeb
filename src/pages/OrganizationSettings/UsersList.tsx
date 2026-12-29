@@ -3,6 +3,7 @@ import { UsersService, type User } from "../../services/users.service";
 import { useTranslation } from "react-i18next";
 import { Edit, User as UserIcon } from "lucide-react";
 import UserFormModal from "./UserFormModal";
+import { useListHighlight, HIGHLIGHT_ROW_CLASS } from "../../hooks/useListHighlight";
 
 export default function UsersList() {
   const { t } = useTranslation();
@@ -10,6 +11,9 @@ export default function UsersList() {
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
+  const { isHighlighted, getHighlightProps, triggerHighlight } = useListHighlight({
+    ready: !loading,
+  });
 
   useEffect(() => {
     fetchUsers();
@@ -34,13 +38,17 @@ export default function UsersList() {
 
   const handleSaveUser = async (userData: any) => {
     try {
+      let targetId: string | undefined;
       if (editingUser) {
-        await UsersService.updateUser(editingUser.id, userData);
+        const updated = await UsersService.updateUser(editingUser.id, userData);
+        targetId = updated?.id || editingUser.id;
       } else {
-        await UsersService.createUser(userData);
+        const created = await UsersService.createUser(userData);
+        targetId = created?.id;
       }
-      fetchUsers();
       setIsModalOpen(false);
+      await fetchUsers();
+      if (targetId) triggerHighlight(targetId);
     } catch (error) {
       console.error("Failed to save user:", error);
       alert(t("common.error", "Error saving"));
@@ -83,8 +91,18 @@ export default function UsersList() {
             </tr>
           </thead>
           <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-            {users.map((user) => (
-              <tr key={user.id}>
+            {users.map((user) => {
+              const highlighted = isHighlighted(user.id);
+              return (
+              <tr
+                {...getHighlightProps(user.id)}
+                key={user.id}
+                className={
+                  highlighted
+                    ? HIGHLIGHT_ROW_CLASS
+                    : "hover:bg-gray-50 dark:hover:bg-gray-700/50"
+                }
+              >
                 <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-white">
                   {user.email}
                 </td>
@@ -100,7 +118,8 @@ export default function UsersList() {
                   </button>
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -108,7 +127,11 @@ export default function UsersList() {
       {isModalOpen && (
         <UserFormModal
           isOpen={isModalOpen}
-          onClose={() => setIsModalOpen(false)}
+          onClose={() => {
+            const editedId = editingUser?.id;
+            setIsModalOpen(false);
+            if (editedId) triggerHighlight(editedId);
+          }}
           onSave={handleSaveUser}
           initialData={editingUser}
         />

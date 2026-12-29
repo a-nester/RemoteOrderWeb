@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Plus, Search, CheckCircle, FileText, Trash2, RotateCcw, Copy } from 'lucide-react';
 import { ClientPriceDocumentsService } from '../../services/clientPriceDocuments.service';
 import type { ClientPriceDocument } from '../../types/clientPriceDocument';
+import { useListHighlight, HIGHLIGHT_ROW_CLASS } from '../../hooks/useListHighlight';
 
 export default function ClientPriceDocumentsList() {
     const [documents, setDocuments] = useState<ClientPriceDocument[]>([]);
@@ -11,6 +12,14 @@ export default function ClientPriceDocumentsList() {
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState<string>('ALL');
     const navigate = useNavigate();
+    const { isHighlighted, getHighlightProps, rememberItem } = useListHighlight({
+        ready: !loading,
+    });
+
+    const openDocument = (docId: string) => {
+        rememberItem(docId);
+        navigate(`/price-documents/client-prices/${docId}`);
+    };
 
     useEffect(() => {
         loadDocuments();
@@ -145,11 +154,16 @@ export default function ClientPriceDocumentsList() {
                         ) : filteredDocuments.length === 0 ? (
                             <tr><td colSpan={7} className="px-6 py-8 text-center text-gray-500">Документів не знайдено</td></tr>
                         ) : (
-                            filteredDocuments.map((doc) => (
+                            filteredDocuments.map((doc) => {
+                                const highlighted = isHighlighted(doc.id);
+                                return (
                                 <tr 
+                                    {...getHighlightProps(doc.id)}
                                     key={doc.id} 
-                                    className="hover:bg-gray-50 cursor-pointer transition"
-                                    onClick={() => navigate(`/price-documents/client-prices/${doc.id}`)}
+                                    className={`cursor-pointer ${
+                                        highlighted ? HIGHLIGHT_ROW_CLASS : 'hover:bg-gray-50 transition'
+                                    }`}
+                                    onClick={() => openDocument(doc.id)}
                                 >
                                     <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-indigo-600">
                                         {doc.number}
@@ -186,7 +200,7 @@ export default function ClientPriceDocumentsList() {
                                                 className="text-indigo-600 hover:text-indigo-900 flex items-center gap-1"
                                                 onClick={(e) => {
                                                     e.stopPropagation();
-                                                    navigate(`/price-documents/client-prices/${doc.id}`);
+                                                    openDocument(doc.id);
                                                 }}
                                                 title="Редагувати / Переглянути"
                                             >
@@ -237,7 +251,8 @@ export default function ClientPriceDocumentsList() {
                                         </div>
                                     </td>
                                 </tr>
-                            ))
+                                );
+                            })
                         )}
                     </tbody>
                 </table>

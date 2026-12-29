@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { useAuthStore } from "../../store/auth.store";
 import { AuthService } from "../../services/auth.service";
+import { useListHighlight, HIGHLIGHT_ROW_CLASS } from "../../hooks/useListHighlight";
 
 // --- Custom Dropdown Component ---
 const CashTransactionDropdown = ({
@@ -123,6 +124,9 @@ export default function CashTransactions() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { isHighlighted, getHighlightProps, triggerHighlight } = useListHighlight({
+    ready: !loading,
+  });
 
   const { user, setPreferences } = useAuthStore();
 
@@ -258,10 +262,13 @@ export default function CashTransactions() {
         comment: form.comment,
       };
 
+      let targetId: string | undefined;
       if (editingId) {
-        await FinanceService.updateTransaction(editingId, payload);
+        const updated = await FinanceService.updateTransaction(editingId, payload);
+        targetId = updated?.id || editingId;
       } else {
-        await FinanceService.createTransaction(payload);
+        const created = await FinanceService.createTransaction(payload);
+        targetId = created?.id;
       }
       setIsFormOpen(false);
       setEditingId(null);
@@ -272,7 +279,8 @@ export default function CashTransactions() {
       ) {
         setSearchParams({});
       }
-      fetchData();
+      await fetchData();
+      if (targetId) triggerHighlight(targetId);
     } catch (error) {
       console.error("Error creating transaction:", error);
       alert("Помилка при створенні ордера");
@@ -625,8 +633,10 @@ export default function CashTransactions() {
               <button
                 type="button"
                 onClick={() => {
+                  const closedId = editingId;
                   setIsFormOpen(false);
                   setEditingId(null);
+                  if (closedId) triggerHighlight(closedId);
                 }}
                 className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:bg-gray-700 dark:text-white dark:border-gray-600 dark:hover:bg-gray-600"
               >
@@ -684,10 +694,17 @@ export default function CashTransactions() {
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {filteredTransactions.map((tx) => (
+              {filteredTransactions.map((tx) => {
+                const highlighted = isHighlighted(tx.id);
+                return (
                 <tr
+                  {...getHighlightProps(tx.id)}
                   key={tx.id}
-                  className="hover:bg-gray-50 dark:hover:bg-gray-700/50"
+                  className={
+                    highlighted
+                      ? HIGHLIGHT_ROW_CLASS
+                      : "hover:bg-gray-50 dark:hover:bg-gray-700/50"
+                  }
                 >
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center gap-2">
@@ -746,7 +763,8 @@ export default function CashTransactions() {
                     />
                   </td>
                 </tr>
-              ))}
+                );
+              })}
               {filteredTransactions.length === 0 && (
                 <tr>
                   <td

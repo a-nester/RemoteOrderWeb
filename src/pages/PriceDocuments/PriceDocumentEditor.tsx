@@ -12,6 +12,7 @@ import type { PriceType } from '../../types/priceType';
 import type { Product } from '../../types/product';
 import ProductSelector from '../../components/ProductSelector';
 import { priceNoVatToWithVat, priceWithVatToNoVat, round2 } from '../../utils/vat.utils';
+import { buildHighlightState } from '../../hooks/useListHighlight';
 
 const SyncedPriceInput = ({
     value,
@@ -340,7 +341,14 @@ export default function PriceDocumentEditor() {
             )}
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                 <div className="flex flex-wrap items-center gap-3">
-                    <button onClick={() => navigate('/price-documents')} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300">
+                    <button
+                        onClick={() =>
+                            navigate('/price-documents', {
+                                state: buildHighlightState(!isNew ? id : null),
+                            })
+                        }
+                        className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+                    >
                         <ArrowLeft className="h-6 w-6" />
                     </button>
                     <h1 className="text-2xl font-bold text-gray-900 dark:text-white">

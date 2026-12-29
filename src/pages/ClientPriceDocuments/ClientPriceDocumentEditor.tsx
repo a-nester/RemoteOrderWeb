@@ -6,6 +6,7 @@ import { ClientPriceDocumentsService } from '../../services/clientPriceDocuments
 import { CounterpartyService } from '../../services/counterparty.service';
 import type { ClientPriceDocumentItem } from '../../types/clientPriceDocument';
 import { priceNoVatToWithVat, round2 } from '../../utils/vat.utils';
+import { buildHighlightState } from '../../hooks/useListHighlight';
 
 interface CounterpartyOption {
     id: string;
@@ -342,7 +343,11 @@ export default function ClientPriceDocumentEditor() {
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-xl shadow-sm border border-gray-200">
                 <div className="flex items-center gap-4">
                     <button
-                        onClick={() => navigate('/price-documents/client-prices')}
+                        onClick={() =>
+                            navigate('/price-documents/client-prices', {
+                                state: buildHighlightState(!isNew ? id : null),
+                            })
+                        }
                         className="p-2 text-gray-500 hover:text-gray-900 rounded-lg hover:bg-gray-100 transition"
                     >
                         <ArrowLeft className="h-5 w-5" />
@@ -367,7 +372,11 @@ export default function ClientPriceDocumentEditor() {
                 {/* Actions Toolbar */}
                 <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
                     <button
-                        onClick={() => navigate('/price-documents/client-prices')}
+                        onClick={() =>
+                            navigate('/price-documents/client-prices', {
+                                state: buildHighlightState(!isNew ? id : null),
+                            })
+                        }
                         className="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition"
                     >
                         Назад

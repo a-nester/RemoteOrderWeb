@@ -41,6 +41,7 @@ import type { Counterparty } from "../../types/counterparty";
 import type { PriceType } from "../../types/priceType";
 import ProductSelector from "../../components/ProductSelector";
 import QuantityModal from "../../components/QuantityModal";
+import { buildHighlightState } from "../../hooks/useListHighlight";
 
 interface SortableRowProps {
   item: GoodsReceiptItem;
@@ -458,7 +459,7 @@ export default function GoodsReceiptEdit() {
           <button
             onClick={() =>
               navigate("/goods-receipt", {
-                state: !isNew && id ? { highlight: id } : undefined,
+                state: buildHighlightState(!isNew ? id : null),
               })
             }
             className="mr-2 p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full"
