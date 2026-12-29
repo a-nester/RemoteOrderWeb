@@ -56,6 +56,7 @@ import CashTransactions from "./pages/Finance/CashTransactions";
 import { RepostDocuments } from "./pages/Admin/RepostDocuments";
 import DatabaseBackup from "./pages/Admin/DatabaseBackup";
 import UserSessions from "./pages/Service/UserSessions";
+import SuperAdminPanel from "./pages/SuperAdmin";
 import "./i18n";
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
@@ -69,6 +70,21 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 
   if (subscriptionBlock && user?.role !== "super_admin") {
     return <SubscriptionBlockedScreen />;
+  }
+
+  return <>{children}</>;
+};
+
+const SuperAdminRoute = ({ children }: { children: React.ReactNode }) => {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const user = useAuthStore((state) => state.user);
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (user?.role !== "super_admin") {
+    return <Navigate to="/dashboard" replace />;
   }
 
   return <>{children}</>;
@@ -611,6 +627,16 @@ function App() {
                   </FeatureGuard>
                 </Layout>
               </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/super-admin"
+            element={
+              <SuperAdminRoute>
+                <Layout title="SuperAdmin · SaaS">
+                  <SuperAdminPanel />
+                </Layout>
+              </SuperAdminRoute>
             }
           />
         </Routes>

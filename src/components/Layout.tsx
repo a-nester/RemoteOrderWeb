@@ -16,6 +16,7 @@ import {
   X,
   Wallet,
   Terminal,
+  Shield,
 } from "lucide-react";
 import { clsx } from "clsx";
 import { useTranslation } from "react-i18next";
@@ -640,6 +641,23 @@ export default function Layout({ children, title }: LayoutProps) {
             <Settings className="mr-3 h-5 w-5" />
             {t("menu.settings")}
           </NavLink>
+
+          {user?.role === "super_admin" && (
+            <NavLink
+              to="/super-admin"
+              className={({ isActive }) =>
+                clsx(
+                  "flex items-center px-4 py-2 text-sm font-semibold rounded-md transition-colors",
+                  isActive
+                    ? "bg-indigo-600 text-white"
+                    : "bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50",
+                )
+              }
+            >
+              <Shield className="mr-3 h-5 w-5" />
+              SuperAdmin · SaaS
+            </NavLink>
+          )}
 
           {isAdminUser && (
             <div>
