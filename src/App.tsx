@@ -4,6 +4,8 @@ import { useAuthStore } from "./store/auth.store";
 import { FeatureGuard } from "./components/FeatureGuard";
 import { SubscriptionBlockedScreen } from "./components/SubscriptionBlockedScreen";
 import Login from "./pages/Login";
+import Register from "./pages/Register";
+import BillingPage from "./pages/Billing";
 import Dashboard from "./pages/Dashboard";
 import Products from "./pages/Products";
 import ProductForm from "./pages/ProductForm";
@@ -75,6 +77,21 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
+const BillingRoute = ({ children }: { children: React.ReactNode }) => {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const user = useAuthStore((state) => state.user);
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (user?.role !== "admin" && user?.role !== "super_admin") {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return <>{children}</>;
+};
+
 const SuperAdminRoute = ({ children }: { children: React.ReactNode }) => {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const user = useAuthStore((state) => state.user);
@@ -105,6 +122,17 @@ function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route
+            path="/billing"
+            element={
+              <BillingRoute>
+                <Layout title="Підписка та оплата">
+                  <BillingPage />
+                </Layout>
+              </BillingRoute>
+            }
+          />
           <Route
             path="/dashboard"
             element={

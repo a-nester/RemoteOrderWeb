@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/auth.store';
 import type { TenantCandidate } from '../services/auth.service';
 import { Lock, Mail, Building2, ArrowLeft, ChevronRight } from 'lucide-react';
@@ -165,6 +165,15 @@ export default function Login() {
               >
                 {submitting ? 'Вхід...' : 'Увійти'}
               </button>
+            </div>
+
+            <div className="pt-3 border-t border-slate-200 dark:border-slate-700 text-center">
+              <Link
+                to="/register"
+                className="text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
+              >
+                Нова компанія? Спробуйте 14 днів безкоштовно →
+              </Link>
             </div>
           </form>
         )}

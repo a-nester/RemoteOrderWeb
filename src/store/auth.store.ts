@@ -63,6 +63,7 @@ type AuthState = {
     isAuthenticated: boolean;
     subscriptionBlock: SubscriptionBlockState | null;
     login: (email: string, password: string, tenantId?: string) => Promise<LoginResponse>;
+    setSession: (token: string, user: User, tenant: TenantInfo | null) => void;
     refreshSession: () => Promise<void>;
     setSubscriptionBlocked: (block: SubscriptionBlockState | null) => void;
     logout: () => void;
@@ -102,6 +103,25 @@ export const useAuthStore = create<AuthState>()(
                 }
 
                 return result;
+            },
+
+            setSession: (token, user, tenant) => {
+                const isBlocked =
+                    user.role !== "super_admin" && Boolean(tenant?.subscription?.isBlocked);
+                set({
+                    user,
+                    tenant,
+                    token,
+                    isAuthenticated: true,
+                    subscriptionBlock: isBlocked
+                        ? {
+                              code: tenant?.subscription?.blockCode || "TENANT_SUSPENDED",
+                              message:
+                                  tenant?.subscription?.blockMessage ||
+                                  "Доступ організації призупинено.",
+                          }
+                        : null,
+                });
             },
 
             refreshSession: async () => {

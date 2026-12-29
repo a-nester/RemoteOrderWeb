@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { ShieldAlert, RefreshCw, LogOut } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { ShieldAlert, RefreshCw, LogOut, CreditCard } from 'lucide-react';
 import { useAuthStore } from '../store/auth.store';
 import { BrandLogo } from './BrandLogo';
 
 export function SubscriptionBlockedScreen() {
   const { user, tenant, subscriptionBlock, refreshSession, logout } = useAuthStore();
+  const navigate = useNavigate();
   const [checking, setChecking] = useState(false);
 
   const handleRecheck = async () => {
@@ -58,24 +60,36 @@ export function SubscriptionBlockedScreen() {
           </div>
         )}
 
-        <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
-          <button
-            type="button"
-            onClick={handleRecheck}
-            disabled={checking}
-            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white transition-colors"
-          >
-            <RefreshCw className={`h-4 w-4 ${checking ? 'animate-spin' : ''}`} />
-            {checking ? 'Перевірка...' : 'Перевірити статус'}
-          </button>
-          <button
-            type="button"
-            onClick={logout}
-            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-          >
-            <LogOut className="h-4 w-4" />
-            Вийти
-          </button>
+        <div className="space-y-2.5 pt-1">
+          {user?.role === 'admin' && (
+            <button
+              type="button"
+              onClick={() => navigate('/billing')}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
+            >
+              <CreditCard className="h-4 w-4" />
+              Поновити підписку / Сформувати рахунок
+            </button>
+          )}
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <button
+              type="button"
+              onClick={handleRecheck}
+              disabled={checking}
+              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white transition-colors"
+            >
+              <RefreshCw className={`h-4 w-4 ${checking ? 'animate-spin' : ''}`} />
+              {checking ? 'Перевірка...' : 'Перевірити статус'}
+            </button>
+            <button
+              type="button"
+              onClick={logout}
+              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+            >
+              <LogOut className="h-4 w-4" />
+              Вийти
+            </button>
+          </div>
         </div>
       </div>
     </div>

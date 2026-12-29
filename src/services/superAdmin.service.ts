@@ -201,4 +201,13 @@ export const SuperAdminService = {
     );
     return res.data;
   },
+
+  async confirmPayment(paymentId: string) {
+    const res = await axios.post(
+      `${API_URL}/super-admin/payments/${paymentId}/confirm`,
+      {},
+      { headers: getAuthHeader() }
+    );
+    return res.data;
+  },
 };
