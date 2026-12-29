@@ -4,9 +4,11 @@ import { PriceTypesService } from '../services/priceTypes.service';
 import type { PriceType } from '../types/priceType';
 import { useTranslation } from 'react-i18next';
 import { useListHighlight, HIGHLIGHT_ROW_CLASS } from '../hooks/useListHighlight';
+import { useFeature } from '../hooks/useFeature';
 
 export default function PriceTypes() {
     const { t } = useTranslation();
+    const hasVatAccounting = useFeature('vat_accounting');
     const [priceTypes, setPriceTypes] = useState<PriceType[]>([]);
     const [loading, setLoading] = useState(true);
 
@@ -107,7 +109,9 @@ export default function PriceTypes() {
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Name</th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Slug</th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Currency</th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">ПДВ</th>
+                            {hasVatAccounting && (
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">ПДВ</th>
+                            )}
                             <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
                         </tr>
                     </thead>
@@ -127,28 +131,30 @@ export default function PriceTypes() {
                                 <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-white">{pt.name}</td>
                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">{pt.slug}</td>
                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">{pt.currency || 'UAH'}</td>
-                                <td className="px-6 py-4 whitespace-nowrap text-sm">
-                                    {pt.isVat ? (
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300">
-                                                з ПДВ
-                                            </span>
-                                            {pt.vatConvertedAt ? (
-                                                <span className="text-xs text-green-600 dark:text-green-400" title={`Переведено: ${new Date(pt.vatConvertedAt).toLocaleString('uk-UA')}`}>
-                                                    Переведено ÷ 1.2
+                                {hasVatAccounting && (
+                                    <td className="px-6 py-4 whitespace-nowrap text-sm">
+                                        {pt.isVat ? (
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300">
+                                                    з ПДВ
                                                 </span>
-                                            ) : (
-                                                <span className="text-xs text-amber-600 dark:text-amber-400">
-                                                    Ще не переведено
-                                                </span>
-                                            )}
-                                        </div>
-                                    ) : (
-                                        <span className="text-xs text-gray-400">—</span>
-                                    )}
-                                </td>
+                                                {pt.vatConvertedAt ? (
+                                                    <span className="text-xs text-green-600 dark:text-green-400" title={`Переведено: ${new Date(pt.vatConvertedAt).toLocaleString('uk-UA')}`}>
+                                                        Переведено ÷ 1.2
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-xs text-amber-600 dark:text-amber-400">
+                                                        Ще не переведено
+                                                    </span>
+                                                )}
+                                            </div>
+                                        ) : (
+                                            <span className="text-xs text-gray-400">—</span>
+                                        )}
+                                    </td>
+                                )}
                                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-3">
-                                    {pt.isVat && (
+                                    {hasVatAccounting && pt.isVat && (
                                         <button
                                             type="button"
                                             onClick={() => handleConvertToNetVat(pt)}
@@ -215,24 +221,26 @@ export default function PriceTypes() {
                                     <option value="EUR">EUR</option>
                                 </select>
                             </div>
-                            <div className="pt-2 border-t border-gray-200 dark:border-gray-700">
-                                <label className="flex items-start gap-2.5 cursor-pointer">
-                                    <input
-                                        type="checkbox"
-                                        checked={formData.isVat}
-                                        onChange={(e) => setFormData({ ...formData, isVat: e.target.checked })}
-                                        className="mt-0.5 h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-                                    />
-                                    <div>
-                                        <span className="text-sm font-medium text-gray-800 dark:text-gray-200">
-                                            з ПДВ
-                                        </span>
-                                        <p className="text-xs text-gray-500 dark:text-gray-400">
-                                            Основна ціна зберігається без ПДВ; ціна з ПДВ (× 1.2) та ПДВ 20% розраховуються автоматично за стандартом 1С.
-                                        </p>
-                                    </div>
-                                </label>
-                            </div>
+                            {hasVatAccounting && (
+                                <div className="pt-2 border-t border-gray-200 dark:border-gray-700">
+                                    <label className="flex items-start gap-2.5 cursor-pointer">
+                                        <input
+                                            type="checkbox"
+                                            checked={formData.isVat}
+                                            onChange={(e) => setFormData({ ...formData, isVat: e.target.checked })}
+                                            className="mt-0.5 h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                                        />
+                                        <div>
+                                            <span className="text-sm font-medium text-gray-800 dark:text-gray-200">
+                                                з ПДВ
+                                            </span>
+                                            <p className="text-xs text-gray-500 dark:text-gray-400">
+                                                Основна ціна зберігається без ПДВ; ціна з ПДВ (× 1.2) та ПДВ 20% розраховуються автоматично за стандартом 1С.
+                                            </p>
+                                        </div>
+                                    </label>
+                                </div>
+                            )}
                             <div className="flex justify-end gap-3 mt-6">
                                 <button
                                     type="button"

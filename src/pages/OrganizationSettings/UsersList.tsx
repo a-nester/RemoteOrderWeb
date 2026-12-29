@@ -49,9 +49,9 @@ export default function UsersList() {
       setIsModalOpen(false);
       await fetchUsers();
       if (targetId) triggerHighlight(targetId);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to save user:", error);
-      alert(t("common.error", "Error saving"));
+      alert(error?.response?.data?.error || t("common.error", "Error saving"));
     }
   };
 

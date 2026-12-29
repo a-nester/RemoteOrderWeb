@@ -8,6 +8,7 @@ import { TerritoryService } from "../../services/territory.service";
 import { CreateTerritoryModal } from "../../components/CreateTerritoryModal";
 import type { Organization, Warehouse } from "../../types/organization";
 import { Plus } from "lucide-react";
+import { useFeature } from "../../hooks/useFeature";
 
 interface Props {
   counterparty?: Counterparty | null;
@@ -40,11 +41,13 @@ export default function CounterpartyForm({
     organizationId: "",
     territoryId: "",
   });
+  const hasTerritories = useFeature("territories");
+  const hasVatAccounting = useFeature("vat_accounting");
   const [priceTypes, setPriceTypes] = useState<PriceType[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [territories, setTerritories] = useState<Territory[]>([]);
-  const salesTypes = ["Готівковий", "р/р ФОП", "з ПДВ"];
+  const salesTypes = hasVatAccounting ? ["Готівковий", "р/р ФОП", "з ПДВ"] : ["Готівковий", "р/р ФОП"];
   const [isCreateTerritoryOpen, setIsCreateTerritoryOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -54,7 +57,7 @@ export default function CounterpartyForm({
         PriceTypesService.fetchPriceTypes(),
         OrganizationService.getWarehouses(),
         OrganizationService.getAllOrganizations(),
-        TerritoryService.getAll(),
+        hasTerritories ? TerritoryService.getAll().catch(() => []) : Promise.resolve([]),
       ]);
       setPriceTypes(types);
       setWarehouses(whs);

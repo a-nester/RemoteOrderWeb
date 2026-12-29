@@ -1,5 +1,8 @@
+import { useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { useAuthStore } from "./store/auth.store";
+import { FeatureGuard } from "./components/FeatureGuard";
+import { SubscriptionBlockedScreen } from "./components/SubscriptionBlockedScreen";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Products from "./pages/Products";
@@ -57,15 +60,30 @@ import "./i18n";
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const user = useAuthStore((state) => state.user);
+  const subscriptionBlock = useAuthStore((state) => state.subscriptionBlock);
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
+  }
+
+  if (subscriptionBlock && user?.role !== "super_admin") {
+    return <SubscriptionBlockedScreen />;
   }
 
   return <>{children}</>;
 };
 
 function App() {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const refreshSession = useAuthStore((state) => state.refreshSession);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      refreshSession();
+    }
+  }, [isAuthenticated, refreshSession]);
+
   return (
     <ThemeProvider defaultTheme="system" storageKey="vite-ui-theme">
       <BrowserRouter>
@@ -91,7 +109,9 @@ function App() {
             path="/products/print"
             element={
               <ProtectedRoute>
-                <PriceListPrint />
+                <FeatureGuard feature="price_list_export">
+                  <PriceListPrint />
+                </FeatureGuard>
               </ProtectedRoute>
             }
           />
@@ -127,7 +147,9 @@ function App() {
             element={
               <ProtectedRoute>
                 <Layout>
-                  <ClientPriceDocumentsList />
+                  <FeatureGuard feature="client_pricing">
+                    <ClientPriceDocumentsList />
+                  </FeatureGuard>
                 </Layout>
               </ProtectedRoute>
             }
@@ -137,7 +159,9 @@ function App() {
             element={
               <ProtectedRoute>
                 <Layout>
-                  <ClientPriceDocumentEditor />
+                  <FeatureGuard feature="client_pricing">
+                    <ClientPriceDocumentEditor />
+                  </FeatureGuard>
                 </Layout>
               </ProtectedRoute>
             }
@@ -198,7 +222,9 @@ function App() {
             element={
               <ProtectedRoute>
                 <Layout>
-                  <InventoryCountList />
+                  <FeatureGuard feature="inventory_advanced">
+                    <InventoryCountList />
+                  </FeatureGuard>
                 </Layout>
               </ProtectedRoute>
             }
@@ -208,7 +234,9 @@ function App() {
             element={
               <ProtectedRoute>
                 <Layout>
-                  <StockTransferList />
+                  <FeatureGuard feature="inventory_advanced">
+                    <StockTransferList />
+                  </FeatureGuard>
                 </Layout>
               </ProtectedRoute>
             }
@@ -228,7 +256,9 @@ function App() {
             element={
               <ProtectedRoute>
                 <Layout>
-                  <ReconciliationReport />
+                  <FeatureGuard feature="finance">
+                    <ReconciliationReport />
+                  </FeatureGuard>
                 </Layout>
               </ProtectedRoute>
             }
@@ -238,7 +268,9 @@ function App() {
             element={
               <ProtectedRoute>
                 <Layout>
-                  <CashFlowReport />
+                  <FeatureGuard feature="finance">
+                    <CashFlowReport />
+                  </FeatureGuard>
                 </Layout>
               </ProtectedRoute>
             }
@@ -248,7 +280,9 @@ function App() {
             element={
               <ProtectedRoute>
                 <Layout>
-                  <FinanceSettings />
+                  <FeatureGuard feature="finance">
+                    <FinanceSettings />
+                  </FeatureGuard>
                 </Layout>
               </ProtectedRoute>
             }
@@ -258,7 +292,9 @@ function App() {
             element={
               <ProtectedRoute>
                 <Layout>
-                  <CashTransactions />
+                  <FeatureGuard feature="finance">
+                    <CashTransactions />
+                  </FeatureGuard>
                 </Layout>
               </ProtectedRoute>
             }
@@ -318,7 +354,9 @@ function App() {
             element={
               <ProtectedRoute>
                 <Layout>
-                  <RepostDocuments />
+                  <FeatureGuard feature="inventory_advanced">
+                    <RepostDocuments />
+                  </FeatureGuard>
                 </Layout>
               </ProtectedRoute>
             }
@@ -417,7 +455,9 @@ function App() {
             path="/realizations/:id/print-official"
             element={
               <ProtectedRoute>
-                <OfficialInvoicePrint />
+                <FeatureGuard feature="official_docs_ttn">
+                  <OfficialInvoicePrint />
+                </FeatureGuard>
               </ProtectedRoute>
             }
           />
@@ -425,7 +465,9 @@ function App() {
             path="/realizations/:id/print-ttn"
             element={
               <ProtectedRoute>
-                <RealizationTtnPrint />
+                <FeatureGuard feature="official_docs_ttn">
+                  <RealizationTtnPrint />
+                </FeatureGuard>
               </ProtectedRoute>
             }
           />
@@ -434,7 +476,9 @@ function App() {
             element={
               <ProtectedRoute>
                 <Layout>
-                  <RouteSheetList />
+                  <FeatureGuard feature="route_sheets">
+                    <RouteSheetList />
+                  </FeatureGuard>
                 </Layout>
               </ProtectedRoute>
             }
@@ -443,7 +487,9 @@ function App() {
             path="/route-sheets/:id/print"
             element={
               <ProtectedRoute>
-                <RouteSheetPrint />
+                <FeatureGuard feature="route_sheets">
+                  <RouteSheetPrint />
+                </FeatureGuard>
               </ProtectedRoute>
             }
           />
@@ -492,7 +538,9 @@ function App() {
             element={
               <ProtectedRoute>
                 <Layout>
-                  <SupplierReturnList />
+                  <FeatureGuard feature="inventory_advanced">
+                    <SupplierReturnList />
+                  </FeatureGuard>
                 </Layout>
               </ProtectedRoute>
             }
@@ -502,7 +550,9 @@ function App() {
             element={
               <ProtectedRoute>
                 <Layout>
-                  <SupplierReturnCreate />
+                  <FeatureGuard feature="inventory_advanced">
+                    <SupplierReturnCreate />
+                  </FeatureGuard>
                 </Layout>
               </ProtectedRoute>
             }
@@ -512,7 +562,9 @@ function App() {
             element={
               <ProtectedRoute>
                 <Layout>
-                  <SupplierReturnDetails />
+                  <FeatureGuard feature="inventory_advanced">
+                    <SupplierReturnDetails />
+                  </FeatureGuard>
                 </Layout>
               </ProtectedRoute>
             }
@@ -522,7 +574,9 @@ function App() {
             element={
               <ProtectedRoute>
                 <Layout>
-                  <SupplierReturnEdit />
+                  <FeatureGuard feature="inventory_advanced">
+                    <SupplierReturnEdit />
+                  </FeatureGuard>
                 </Layout>
               </ProtectedRoute>
             }
@@ -552,7 +606,9 @@ function App() {
             element={
               <ProtectedRoute>
                 <Layout>
-                  <DatabaseBackup />
+                  <FeatureGuard feature="telegram_backups">
+                    <DatabaseBackup />
+                  </FeatureGuard>
                 </Layout>
               </ProtectedRoute>
             }

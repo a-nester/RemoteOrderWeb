@@ -20,6 +20,8 @@ import {
 import { clsx } from "clsx";
 import { useTranslation } from "react-i18next";
 import { BrandLogo } from "./BrandLogo";
+import { useFeature, useTenant } from "../hooks/useFeature";
+import { SubscriptionBanner } from "./SubscriptionBanner";
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -28,6 +30,13 @@ interface LayoutProps {
 
 export default function Layout({ children, title }: LayoutProps) {
   const { user, logout } = useAuthStore();
+  const tenant = useTenant();
+  const hasClientPricing = useFeature("client_pricing");
+  const hasFinance = useFeature("finance");
+  const hasRouteSheets = useFeature("route_sheets");
+  const hasInventoryAdvanced = useFeature("inventory_advanced");
+  const hasTelegramBackups = useFeature("telegram_backups");
+  const isAdminUser = user?.role === "admin" || user?.role === "super_admin";
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useTranslation();
@@ -69,7 +78,7 @@ export default function Layout({ children, title }: LayoutProps) {
 
   const hasAccess = (group: string, item?: string) => {
     if (!user) return false;
-    if (user.role === "admin") return true;
+    if (user.role === "admin" || user.role === "super_admin") return true;
     if (!user.permissions) return false;
     const groupPerms = (user.permissions as any)[group];
     if (!groupPerms) return false;
@@ -186,7 +195,7 @@ export default function Layout({ children, title }: LayoutProps) {
                       {t("menu.priceSettings")}
                     </NavLink>
                   )}
-                  {hasAccess("priceEditor", "priceSettings") && (
+                  {hasClientPricing && hasAccess("priceEditor", "priceSettings") && (
                     <NavLink
                       to="/price-documents/client-prices"
                       className={({ isActive }) =>
@@ -296,7 +305,7 @@ export default function Layout({ children, title }: LayoutProps) {
                     </NavLink>
                   )}
 
-                  {hasAccess("reports", "reconciliation") && (
+                  {hasFinance && hasAccess("reports", "reconciliation") && (
                     <NavLink
                       to="/reports/reconciliation"
                       className={({ isActive }) =>
@@ -313,7 +322,7 @@ export default function Layout({ children, title }: LayoutProps) {
                     </NavLink>
                   )}
 
-                  {hasAccess("reports", "cashflow") && (
+                  {hasFinance && hasAccess("reports", "cashflow") && (
                     <NavLink
                       to="/reports/cashflow"
                       className={({ isActive }) =>
@@ -335,7 +344,7 @@ export default function Layout({ children, title }: LayoutProps) {
           )}
 
           {/* Finance Group */}
-          {hasAccess("finance") && (
+          {hasFinance && hasAccess("finance") && (
             <div>
               <button
                 onClick={toggleFinance}
@@ -459,7 +468,7 @@ export default function Layout({ children, title }: LayoutProps) {
                     </NavLink>
                   )}
 
-                  {(hasAccess("documents", "routeSheets") || hasAccess("documents", "realizations")) && (
+                  {hasRouteSheets && (hasAccess("documents", "routeSheets") || hasAccess("documents", "realizations")) && (
                     <NavLink
                       to="/route-sheets"
                       className={({ isActive }) =>
@@ -510,7 +519,7 @@ export default function Layout({ children, title }: LayoutProps) {
                     </NavLink>
                   )}
 
-                  {hasAccess("documents", "supplierReturns") && (
+                  {hasInventoryAdvanced && hasAccess("documents", "supplierReturns") && (
                     <NavLink
                       to="/supplier-returns"
                       className={({ isActive }) =>
@@ -527,41 +536,45 @@ export default function Layout({ children, title }: LayoutProps) {
                     </NavLink>
                   )}
 
-                  <NavLink
-                    to="/inventory-count"
-                    className={({ isActive }) =>
-                      clsx(
-                        "flex items-center px-4 py-2 text-sm font-medium rounded-md transition-colors",
-                        isActive
-                          ? "bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400"
-                          : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white",
-                      )
-                    }
-                  >
-                    <span className="w-5 mr-3"></span>
-                    Інвентаризація склада
-                  </NavLink>
+                  {hasInventoryAdvanced && (
+                    <NavLink
+                      to="/inventory-count"
+                      className={({ isActive }) =>
+                        clsx(
+                          "flex items-center px-4 py-2 text-sm font-medium rounded-md transition-colors",
+                          isActive
+                            ? "bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400"
+                            : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white",
+                        )
+                      }
+                    >
+                      <span className="w-5 mr-3"></span>
+                      Інвентаризація склада
+                    </NavLink>
+                  )}
 
-                  <NavLink
-                    to="/stock-transfers"
-                    className={({ isActive }) =>
-                      clsx(
-                        "flex items-center px-4 py-2 text-sm font-medium rounded-md transition-colors",
-                        isActive
-                          ? "bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400"
-                          : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white",
-                      )
-                    }
-                  >
-                    <span className="w-5 mr-3"></span>
-                    Переміщення товарів
-                  </NavLink>
+                  {hasInventoryAdvanced && (
+                    <NavLink
+                      to="/stock-transfers"
+                      className={({ isActive }) =>
+                        clsx(
+                          "flex items-center px-4 py-2 text-sm font-medium rounded-md transition-colors",
+                          isActive
+                            ? "bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400"
+                            : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white",
+                        )
+                      }
+                    >
+                      <span className="w-5 mr-3"></span>
+                      Переміщення товарів
+                    </NavLink>
+                  )}
                 </div>
               )}
             </div>
           )}
 
-          {user?.role === "admin" && (
+          {isAdminUser && (
             <div>
               <button
                 onClick={toggleArchive}
@@ -628,7 +641,7 @@ export default function Layout({ children, title }: LayoutProps) {
             {t("menu.settings")}
           </NavLink>
 
-          {user?.role === "admin" && (
+          {isAdminUser && (
             <div>
               <button
                 onClick={toggleOrganization}
@@ -680,7 +693,7 @@ export default function Layout({ children, title }: LayoutProps) {
             </div>
           )}
 
-          {user?.role === "admin" && (
+          {isAdminUser && (
             <div>
               <button
                 onClick={toggleService}
@@ -699,34 +712,38 @@ export default function Layout({ children, title }: LayoutProps) {
 
               {isServiceOpen && (
                 <div className="ml-4 mt-1 space-y-1">
-                  <NavLink
-                    to="/service/repost-documents"
-                    className={({ isActive }) =>
-                      clsx(
-                        "flex items-center px-4 py-2 text-sm font-medium rounded-md transition-colors",
-                        isActive
-                          ? "bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400"
-                          : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white",
-                      )
-                    }
-                  >
-                    <span className="w-5 mr-3"></span>
-                    Перепроведення документів
-                  </NavLink>
-                  <NavLink
-                    to="/admin/backups"
-                    className={({ isActive }) =>
-                      clsx(
-                        "flex items-center px-4 py-2 text-sm font-medium rounded-md transition-colors",
-                        isActive
-                          ? "bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400"
-                          : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white",
-                      )
-                    }
-                  >
-                    <span className="w-5 mr-3"></span>
-                    Резервне копіювання
-                  </NavLink>
+                  {hasInventoryAdvanced && (
+                    <NavLink
+                      to="/service/repost-documents"
+                      className={({ isActive }) =>
+                        clsx(
+                          "flex items-center px-4 py-2 text-sm font-medium rounded-md transition-colors",
+                          isActive
+                            ? "bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400"
+                            : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white",
+                        )
+                      }
+                    >
+                      <span className="w-5 mr-3"></span>
+                      Перепроведення документів
+                    </NavLink>
+                  )}
+                  {hasTelegramBackups && (
+                    <NavLink
+                      to="/admin/backups"
+                      className={({ isActive }) =>
+                        clsx(
+                          "flex items-center px-4 py-2 text-sm font-medium rounded-md transition-colors",
+                          isActive
+                            ? "bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400"
+                            : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white",
+                        )
+                      }
+                    >
+                      <span className="w-5 mr-3"></span>
+                      Резервне копіювання
+                    </NavLink>
+                  )}
                   <NavLink
                     to="/service/sessions"
                     className={({ isActive }) =>
@@ -747,6 +764,16 @@ export default function Layout({ children, title }: LayoutProps) {
           )}
         </nav>
         <div className="bg-white dark:bg-[#1E293B] p-4 border-t border-slate-200 dark:border-slate-700">
+          {tenant && (
+            <div className="mb-3 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700">
+              <p className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">
+                {tenant.name}
+              </p>
+              <p className="text-[11px] text-indigo-600 dark:text-indigo-400 truncate">
+                Тариф: {tenant.planName}
+              </p>
+            </div>
+          )}
           <div className="flex items-center">
             <div className="flex-shrink-0">
               <div className="h-8 w-8 rounded-full bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center">
@@ -785,6 +812,7 @@ export default function Layout({ children, title }: LayoutProps) {
           </div>
         </header>
 
+        <SubscriptionBanner />
         <main className="flex-1 p-1 sm:p-2 lg:p-8">{children}</main>
       </div>
     </div>

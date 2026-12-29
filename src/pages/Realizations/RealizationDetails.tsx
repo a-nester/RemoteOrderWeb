@@ -32,6 +32,7 @@ import {
 import { getRealizationVatBreakdown } from "../../utils/vat.utils";
 import { useAuthStore } from "../../store/auth.store";
 import { buildHighlightState } from "../../hooks/useListHighlight";
+import { useFeature } from "../../hooks/useFeature";
 
 export default function RealizationDetails() {
   const { id } = useParams<{ id: string }>();
@@ -39,7 +40,8 @@ export default function RealizationDetails() {
   const location = useLocation();
   const { t } = useTranslation();
   const user = useAuthStore((state) => state.user);
-  const canUnpost = user?.role === 'admin' || (user as any)?.permissions?.canUnpostRealization === true;
+  const hasOfficialDocsTtn = useFeature("official_docs_ttn");
+  const canUnpost = user?.role === 'admin' || user?.role === 'super_admin' || (user as any)?.permissions?.canUnpostRealization === true;
 
   const [realization, setRealization] = useState<Realization | null>(null);
   const [organization, setOrganization] = useState<Organization | null>(null);
@@ -115,8 +117,10 @@ export default function RealizationDetails() {
   useEffect(() => {
     loadData();
     OrganizationService.getOrganization().then(setOrganization).catch(console.error);
-    RealizationService.getTtnPresets().then(setTtnPresets).catch(console.error);
-  }, [id]);
+    if (hasOfficialDocsTtn) {
+      RealizationService.getTtnPresets().then(setTtnPresets).catch(console.error);
+    }
+  }, [id, hasOfficialDocsTtn]);
 
   const requisitesData = realization?.organizationRequisites || organization?.requisites;
 
@@ -627,7 +631,7 @@ export default function RealizationDetails() {
       </div>
 
       {/* Official VAT Invoice & TTN Panel (only for clients with "з ПДВ") */}
-      {isVatClient && (
+      {hasOfficialDocsTtn && isVatClient && (
         <div className="mb-6 p-4 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-950/30 print:hidden space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div className="flex items-center gap-2 flex-wrap">

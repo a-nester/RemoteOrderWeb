@@ -10,6 +10,7 @@ import type { Counterparty } from "../../types/counterparty";
 import type { Warehouse } from "../../types/organization";
 import type { Territory } from "../../types/territory";
 import type { PriceType } from "../../types/priceType";
+import { useFeature } from "../../hooks/useFeature";
 
 interface UserFormModalProps {
   isOpen: boolean;
@@ -32,6 +33,7 @@ export default function UserFormModal({
   initialData,
 }: UserFormModalProps) {
   const { t } = useTranslation();
+  const hasTerritories = useFeature("territories");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"admin" | "manager" | "client">("client");
   const [password, setPassword] = useState("");
@@ -50,9 +52,11 @@ export default function UserFormModal({
   useEffect(() => {
     CounterpartyService.getAll().then(setCounterparties).catch(console.error);
     OrganizationService.getWarehouses().then(setWarehouses).catch(console.error);
-    TerritoryService.getAll().then(setTerritories).catch(console.error);
+    if (hasTerritories) {
+      TerritoryService.getAll().then(setTerritories).catch(console.error);
+    }
     PriceTypesService.fetchPriceTypes().then(setPriceTypes).catch(console.error);
-  }, []);
+  }, [hasTerritories]);
 
   useEffect(() => {
     if (initialData) {

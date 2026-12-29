@@ -18,6 +18,7 @@ import PriceListModal from '../components/PriceListModal';
 import { generateExcelPriceList } from '../utils/priceList.utils';
 import { BASE_URL } from '../constants/api';
 import { useListHighlight, HIGHLIGHT_ROW_CLASS } from '../hooks/useListHighlight';
+import { useFeature } from '../hooks/useFeature';
 
 export default function Products() {
   return (
@@ -40,6 +41,7 @@ function ProductsContent() {
   const [searchQuery, setSearchQuery] = useState('');
   
   const { user, setPreferences } = useAuthStore();
+  const hasPriceListExport = useFeature('price_list_export');
   const [selectedCategories, setSelectedCategories] = useState<string[]>(
     user?.preferences?.productsSelectedCategories || []
   );
@@ -248,13 +250,15 @@ function ProductsContent() {
                 ))}
             </select>
             
-            <button
-                onClick={() => setIsPriceListModalOpen(true)}
-                className="flex items-center px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors dark:bg-gray-800 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-700"
-            >
-                <FileText className="mr-2 h-5 w-5" />
-                Price List
-            </button>
+            {hasPriceListExport && (
+              <button
+                  onClick={() => setIsPriceListModalOpen(true)}
+                  className="flex items-center px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors dark:bg-gray-800 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-700"
+              >
+                  <FileText className="mr-2 h-5 w-5" />
+                  Price List
+              </button>
+            )}
 
             <button 
                 onClick={() => navigate('/products/new')}
