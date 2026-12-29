@@ -1,7 +1,9 @@
 
 export interface OrganizationRequisites {
+    shortName?: string;
     edrpou?: string;
     phone?: string;
+    salesPhone?: string;
     tin?: string;
     accountNumber?: string;
     bankName?: string;
@@ -9,8 +11,10 @@ export interface OrganizationRequisites {
     address?: string;
     placeOfIssue?: string;
     printedFields?: {
+        shortName?: boolean;
         edrpou?: boolean;
         phone?: boolean;
+        salesPhone?: boolean;
         tin?: boolean;
         accountNumber?: boolean;
         bankName?: boolean;

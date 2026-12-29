@@ -84,16 +84,12 @@ export default function RealizationTtnPrint() {
 
     const req = realization.organizationRequisites || organization?.requisites || {};
     const supplierRawName = realization.organizationName || organization?.name || DEFAULT_VAT_SUPPLIER.shortName;
-    const supplierShortName = supplierRawName.toLowerCase().includes('приватне підприємство') && supplierRawName.toLowerCase().includes('смакосир')
-        ? DEFAULT_VAT_SUPPLIER.shortName
-        : supplierRawName;
+    const supplierShortName = (req.shortName || '').trim() || supplierRawName;
     const supplierEdrpou = req.edrpou || DEFAULT_VAT_SUPPLIER.edrpou;
     const supplierWithEdrpou = `${supplierShortName} ${supplierEdrpou}`.trim();
 
     const placeOfIssue = req.placeOfIssue || DEFAULT_VAT_SUPPLIER.placeOfIssue;
-    const loadingAddress = req.address
-        ? req.address.replace(/^\d{5}\s+Рівненська\s+обл,?\s*/i, '').trim()
-        : DEFAULT_VAT_SUPPLIER.shortAddress;
+    const loadingAddress = (req.address || '').trim() || DEFAULT_VAT_SUPPLIER.shortAddress;
 
     const officialNumber = realization.accountingNumber?.trim() || realization.number;
     const ttnNumber = generateTtnNumber(realization.date, realization.accountingNumber, realization.number);
@@ -124,11 +120,9 @@ export default function RealizationTtnPrint() {
 
     const rawDirector = (realization.organizationFullDetails || organization?.fullDetails || '').trim();
     const directorTtnLine = rawDirector
-        ? (rawDirector.toLowerCase().includes('погребицький')
-            ? DEFAULT_VAT_SUPPLIER.directorTtn
-            : rawDirector.toLowerCase().includes('директор')
-                ? rawDirector
-                : `${rawDirector}, директор`)
+        ? (rawDirector.toLowerCase().includes('директор')
+            ? rawDirector
+            : `${rawDirector}, директор`)
         : DEFAULT_VAT_SUPPLIER.directorTtn;
 
     const entityHint =

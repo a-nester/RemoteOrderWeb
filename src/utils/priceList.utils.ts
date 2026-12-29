@@ -1,6 +1,7 @@
 import * as XLSX from 'xlsx-js-style';
 import type { Product } from '../types/product';
 import type { Counterparty } from '../types/counterparty';
+import type { Organization } from '../types/organization';
 import type { ActiveClientDiscount } from '../types/clientPriceDocument';
 import { getEffectiveProductPrice } from './price.utils';
 import { priceNoVatToWithVat } from './vat.utils';
@@ -12,7 +13,8 @@ export const generateExcelPriceList = (
   allowedCategories?: string[],
   counterparty?: Counterparty | null,
   activeDiscounts?: Record<string, ActiveClientDiscount | number>,
-  isVatPriceType?: boolean
+  isVatPriceType?: boolean,
+  organization?: Organization | null
 ) => {
   const wb = XLSX.utils.book_new();
   const date = new Date().toLocaleDateString('uk-UA');
@@ -88,11 +90,19 @@ export const generateExcelPriceList = (
   const isVat = Boolean(isVatPriceType) || counterparty?.defaultSalesType?.trim().toLowerCase() === 'з пдв';
   const priceColumnHeader = isVat ? 'Ціна,\nгрн/кг/шт\nз ПДВ' : 'Ціна,\nгрн/кг/шт\nбез ПДВ';
 
+  const orgHeaderLine = [
+    organization?.name || '',
+    organization?.requisites?.address || organization?.fullDetails || '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const salesPhone = (organization?.requisites?.salesPhone || organization?.requisites?.phone || '').trim();
+
   // Create Data Array
   const sheetData: any[][] = [
     [{ v: 'Контактна інформація:', s: textStyle }],
-    [{ v: 'ПП «СМАКОСИР» Рівненська обл., Дубенський р-н, с. Пасіки, вул. Берестецька, 2 б.', s: textStyle }],
-    [{ v: 'Відділ продажу: моб. 097 7788277', s: { font: { bold: true, sz: 10, name: 'Arial' } } }],
+    [{ v: orgHeaderLine, s: textStyle }],
+    [{ v: salesPhone ? `Відділ продажу: ${salesPhone}` : '', s: { font: { bold: true, sz: 10, name: 'Arial' } } }],
     [], // Empty row
     // Row 5: Yellow Title
     [

@@ -212,11 +212,13 @@ export default function RouteSheetPrint() {
                         <div className="flex justify-between items-start">
                             <div>
                                 <div className="text-lg font-bold tracking-tight">
-                                    {organization?.name || 'ПП «СМАКОСИР»'}
+                                    {organization?.name || ''}
                                 </div>
-                                <div className="text-xs text-gray-700">
-                                    {organization?.fullDetails || 'Рівненська обл., Дубенський р-н, с. Пасіки, вул. Берестецька, 2 б.'}
-                                </div>
+                                {(organization?.requisites?.address || organization?.fullDetails) && (
+                                    <div className="text-xs text-gray-700">
+                                        {organization?.requisites?.address || organization?.fullDetails}
+                                    </div>
+                                )}
                             </div>
                             <div className="text-right text-xs">
                                 <div>Дата друку: {new Date().toLocaleDateString('uk-UA')}</div>

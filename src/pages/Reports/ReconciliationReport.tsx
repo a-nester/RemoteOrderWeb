@@ -162,8 +162,8 @@ export default function ReconciliationReport() {
 
     groupedData.forEach(group => {
       const cpOrg = getOrgForCp(group.counterpartyId);
-      const orgNameText = cpOrg?.name || "ПРИВАТНЕ ПІДПРИЄМСТВО 'СМАКОСИР'";
-      const orgDirectorText = cpOrg?.fullDetails || "Погребицький Ю.В.";
+      const orgNameText = cpOrg?.name || "";
+      const orgDirectorText = cpOrg?.fullDetails || "";
 
       const cpName = getCpName(group.counterpartyId);
       const dateToFmt = filters.dateTo.split('-').reverse().join('.');
@@ -418,8 +418,8 @@ export default function ReconciliationReport() {
       <div className="hidden print:block mb-8">
         {groupedData.map((group, idx) => {
           const cpOrg = getOrgForCp(group.counterpartyId);
-          const orgNameText = cpOrg?.name || "ПРИВАТНЕ ПІДПРИЄМСТВО 'СМАКОСИР'";
-          const orgDirectorText = cpOrg?.fullDetails || "Погребицький Ю.В.";
+          const orgNameText = cpOrg?.name || "";
+          const orgDirectorText = cpOrg?.fullDetails || "";
 
           const cpName = getCpName(group.counterpartyId);
           const dateToFmt = filters.dateTo.split('-').reverse().join('.');

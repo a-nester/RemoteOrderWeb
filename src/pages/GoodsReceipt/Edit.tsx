@@ -743,7 +743,7 @@ export default function GoodsReceiptEdit() {
           <div className="flex">
             <div className="w-40 font-bold underline">Одержувач:</div>
             <div className="font-semibold">
-              {organization?.name || "ПП «СМАКОСИР»"} ({warehouseName})
+              {organization?.name || ""} ({warehouseName})
             </div>
           </div>
           {doc.comment && (

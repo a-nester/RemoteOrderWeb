@@ -110,20 +110,21 @@ export function incrementAccountingNumber(lastNum?: string | null): string {
 }
 
 /**
- * Default fallback requisites for ПП "СМАКОСИР" if organization requisites are partially missing.
+ * Empty neutral fallback requisites when organization requisites are not yet filled in.
+ * Actual values are configured per organization in Organization Settings -> Requisites.
  */
 export const DEFAULT_VAT_SUPPLIER = {
-    name: 'ПРИВАТНЕ ПІДПРИЄМСТВО "СМАКОСИР"',
-    shortName: 'ПП "Смакосир"',
-    edrpou: '37246044',
-    phone: '0673627724',
-    accountNumber: 'UA393333680000026009300014346',
-    bankName: 'ФРІВНЕНСЬКЕ ОБЛАСНЕ УП ВАТОЩАД М.РІВНЕ',
-    tin: '372460417161',
-    certificateNumber: '200128469',
-    address: '35523 Рівненська обл, Дубенський р-н, с. Пасіки, вул. Берестецька,б.2Б',
-    shortAddress: 'Дубенський р-н,с. Пасіки, вул. Берестецька 2Б',
-    placeOfIssue: 'с. Пасіки',
-    directorInvoice: 'директор Юрій Погребицький',
-    directorTtn: 'Погребицький Ю. В., директор',
+    name: '',
+    shortName: '',
+    edrpou: '',
+    phone: '',
+    accountNumber: '',
+    bankName: '',
+    tin: '',
+    certificateNumber: '',
+    address: '',
+    shortAddress: '',
+    placeOfIssue: '',
+    directorInvoice: '',
+    directorTtn: '',
 };

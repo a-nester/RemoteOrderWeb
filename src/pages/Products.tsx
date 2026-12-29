@@ -152,7 +152,8 @@ function ProductsContent() {
         allowedCategories,
         counterparty,
         activeDiscounts,
-        isVatPriceType
+        isVatPriceType,
+        organization
       );
     } else {
       const categoriesParam = selectedCategories.length > 0

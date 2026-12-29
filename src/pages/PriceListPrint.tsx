@@ -139,9 +139,13 @@ export default function PriceListPrint() {
             <div className="mb-4">
                 <div className="font-semibold text-gray-700">Контактна інформація:</div>
                 <div className="text-gray-900 font-medium">
-                    {organization?.name || 'ПП «СМАКОСИР»'} {organization?.fullDetails || 'Рівненська обл., Дубенський р-н, с. Пасіки, вул. Берестецька, 2 б.'}
+                    {[organization?.name, organization?.requisites?.address || organization?.fullDetails].filter(Boolean).join(' ')}
                 </div>
-                <div className="font-bold mt-1 text-indigo-900">Відділ продажу: моб. 097 7788277</div>
+                {(organization?.requisites?.salesPhone || organization?.requisites?.phone) && (
+                    <div className="font-bold mt-1 text-indigo-900">
+                        Відділ продажу: {organization?.requisites?.salesPhone || organization?.requisites?.phone}
+                    </div>
+                )}
             </div>
 
             {/* Title Banner */}

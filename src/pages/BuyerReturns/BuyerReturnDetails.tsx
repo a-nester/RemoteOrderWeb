@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import { ArrowLeft, Printer, Edit, CheckCircle } from "lucide-react";
 import { buyerReturnService as BuyerReturnService } from "../../services/buyerReturnService";
 import type { BuyerReturn } from "../../services/buyerReturnService";
+import { OrganizationService } from "../../services/organization.service";
+import type { Organization } from "../../types/organization";
 import { numberToWordsUk } from "../../utils/numberToWords";
 
 export default function BuyerReturnDetails() {
@@ -11,6 +13,7 @@ export default function BuyerReturnDetails() {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const [buyerReturn, setBuyerReturn] = useState<BuyerReturn | null>(null);
+  const [organization, setOrganization] = useState<Organization | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -21,8 +24,12 @@ export default function BuyerReturnDetails() {
     if (!id) return;
     setLoading(true);
     try {
-      const data = await BuyerReturnService.getById(id);
+      const [data, orgData] = await Promise.all([
+        BuyerReturnService.getById(id),
+        OrganizationService.getOrganization().catch(() => null),
+      ]);
       setBuyerReturn(data);
+      setOrganization(orgData);
     } catch (error) {
       console.error("Failed to load buyer return", error);
     } finally {
@@ -186,7 +193,7 @@ export default function BuyerReturnDetails() {
               {t("print.supplier", "Supplier")}
             </h3>
             <p className="text-lg font-bold text-gray-900 dark:text-white">
-              МілКрай
+              {organization?.name || '—'}
             </p>
             <p className="text-sm text-gray-600 dark:text-gray-400">
               {buyerReturn.warehouseName}
@@ -270,7 +277,7 @@ export default function BuyerReturnDetails() {
             <div className="w-40 font-bold underline text-left">
               Одержувач
             </div>
-            <div className="text-left">МілКрай</div>
+            <div className="text-left">{organization?.name || ''}</div>
           </div>
           <div className="flex mb-2">
             <div className="w-40 font-bold underline text-left">

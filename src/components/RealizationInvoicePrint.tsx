@@ -89,7 +89,7 @@ export default function RealizationInvoicePrint({
     const vatAmount = isVat ? totalAmount - amountWithoutVat : 0;
 
     const directorName = organization?.fullDetails?.trim() || '';
-    const locationText = requisitesData?.placeOfIssue || requisitesData?.address || 'с. Пасіки';
+    const locationText = requisitesData?.placeOfIssue || requisitesData?.address || '';
 
     return (
         <div
@@ -111,7 +111,7 @@ export default function RealizationInvoicePrint({
                     </div>
                     <div className="text-left font-medium text-black">
                         <div className="font-bold">
-                            {realization.organizationName || organization?.name || 'ПП «СМАКОСИР»'}
+                            {realization.organizationName || organization?.name || ''}
                         </div>
                         {activePrintedRequisites.length > 0 && (
                             <div className="mt-0.5 space-y-0.5 font-normal text-xs sm:text-[14px] text-gray-900">

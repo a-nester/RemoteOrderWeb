@@ -408,7 +408,7 @@ export default function RealizationDetails() {
   const handleExportExcel = () => {
     if (!realization) return;
     
-    const supplierInfo = [realization.organizationName || organization?.name || 'ПП «СМАКОСИР»'];
+    const supplierInfo = [realization.organizationName || organization?.name || ''];
     if (activePrintedRequisites.length > 0) {
       supplierInfo.push(activePrintedRequisites.map(r => `${r.label}: ${r.value}`).join(', '));
     }
@@ -969,7 +969,7 @@ export default function RealizationDetails() {
               {t("print.supplier", "Supplier")}
             </h3>
             <p className="text-lg font-bold text-gray-900 dark:text-white">
-              {realization.organizationName || 'МілКрай'}
+              {realization.organizationName || organization?.name || '—'}
             </p>
             <p className="text-sm text-gray-600 dark:text-gray-400">
               {realization.warehouseName}
@@ -1102,7 +1102,7 @@ export default function RealizationDetails() {
 
         // Director & location helpers
         const directorName = organization?.fullDetails?.trim() || '';
-        const locationText = requisitesData?.placeOfIssue || requisitesData?.address || 'с. Пасіки';
+        const locationText = requisitesData?.placeOfIssue || requisitesData?.address || '';
 
         return (
           <div
@@ -1118,7 +1118,7 @@ export default function RealizationDetails() {
                   Постачальник
                 </div>
                 <div className="text-left font-medium text-black">
-                  <div className="font-bold">{realization.organizationName || organization?.name || 'ПП «СМАКОСИР»'}</div>
+                  <div className="font-bold">{realization.organizationName || organization?.name || ''}</div>
                   {activePrintedRequisites.length > 0 && (
                     <div className="mt-0.5 space-y-0.5 font-normal text-[15px] text-gray-900">
                       {activePrintedRequisites.map((item) => (

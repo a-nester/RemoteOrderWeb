@@ -61,11 +61,7 @@ interface ComputedOfficialData {
 function computeOfficialData(realization: Realization, organization: Organization | null): ComputedOfficialData {
     const req = realization.organizationRequisites || organization?.requisites || {};
     const supplierName = realization.organizationName || organization?.name || DEFAULT_VAT_SUPPLIER.name;
-    const supplierShortName =
-        supplierName.toLowerCase().includes('приватне підприємство') &&
-        supplierName.toLowerCase().includes('смакосир')
-            ? DEFAULT_VAT_SUPPLIER.shortName
-            : supplierName;
+    const supplierShortName = (req.shortName || '').trim() || supplierName;
     const supplierEdrpou = req.edrpou || DEFAULT_VAT_SUPPLIER.edrpou;
     const supplierWithEdrpou = `${supplierShortName} ${supplierEdrpou}`.trim();
 
@@ -75,9 +71,7 @@ function computeOfficialData(realization: Realization, organization: Organizatio
     const tin = req.tin || DEFAULT_VAT_SUPPLIER.tin;
     const certificateNumber = req.certificateNumber || DEFAULT_VAT_SUPPLIER.certificateNumber;
     const address = req.address || DEFAULT_VAT_SUPPLIER.address;
-    const loadingAddress = req.address
-        ? req.address.replace(/^\d{5}\s+Рівненська\s+обл,?\s*/i, '').trim()
-        : DEFAULT_VAT_SUPPLIER.shortAddress;
+    const loadingAddress = (req.address || '').trim() || DEFAULT_VAT_SUPPLIER.shortAddress;
     const placeOfIssueTtn = req.placeOfIssue || DEFAULT_VAT_SUPPLIER.placeOfIssue;
     const placeOfIssueInvoice = placeOfIssueTtn.replace(/\s+/g, '');
 
@@ -88,11 +82,9 @@ function computeOfficialData(realization: Realization, organization: Organizatio
             : `директор ${rawDirector}`
         : DEFAULT_VAT_SUPPLIER.directorInvoice;
     const directorTtn = rawDirector
-        ? rawDirector.toLowerCase().includes('погребицький')
-            ? DEFAULT_VAT_SUPPLIER.directorTtn
-            : rawDirector.toLowerCase().includes('директор')
-                ? rawDirector
-                : `${rawDirector}, директор`
+        ? rawDirector.toLowerCase().includes('директор')
+            ? rawDirector
+            : `${rawDirector}, директор`
         : DEFAULT_VAT_SUPPLIER.directorTtn;
 
     const officialNumber = realization.accountingNumber?.trim() || realization.number;

@@ -8,8 +8,10 @@ import UsersList from "./UsersList";
 import { useAuthStore } from "../../store/auth.store";
 
 const DEFAULT_REQUISITES: OrganizationRequisites = {
+  shortName: "",
   edrpou: "",
   phone: "",
+  salesPhone: "",
   tin: "",
   accountNumber: "",
   bankName: "",
@@ -17,8 +19,10 @@ const DEFAULT_REQUISITES: OrganizationRequisites = {
   address: "",
   placeOfIssue: "",
   printedFields: {
+    shortName: false,
     edrpou: false,
     phone: false,
+    salesPhone: false,
     tin: false,
     accountNumber: false,
     bankName: false,
@@ -33,14 +37,16 @@ const REQUISITE_FIELDS: Array<{
   label: string;
   placeholder: string;
 }> = [
+  { key: "shortName", label: "Коротка назва (для ТТН)", placeholder: 'напр. ТОВ "Моя Компанія"' },
   { key: "edrpou", label: "ЄДРПОУ", placeholder: "напр. 12345678" },
-  { key: "phone", label: "Телефон", placeholder: "напр. 0673627724" },
+  { key: "phone", label: "Телефон", placeholder: "напр. 0671234567" },
+  { key: "salesPhone", label: "Телефон відділу продажу (для прайсу)", placeholder: "напр. 0971234567" },
   { key: "tin", label: "ІПН", placeholder: "напр. 123456789012" },
   { key: "accountNumber", label: "Р/р", placeholder: "напр. UA123456789000000123456789012" },
   { key: "bankName", label: "Назва банку", placeholder: "напр. АТ КБ 'ПРИВАТБАНК'" },
   { key: "certificateNumber", label: "Номер свідоцтва", placeholder: "напр. 100123456" },
-  { key: "address", label: "Адреса", placeholder: "напр. м. Рівне, вул. Соборна, 1" },
-  { key: "placeOfIssue", label: "Місце складання (для ПДВ)", placeholder: "напр. с. Пасіки" },
+  { key: "address", label: "Адреса", placeholder: "напр. м. Київ, вул. Центральна, 1" },
+  { key: "placeOfIssue", label: "Місце складання (для ПДВ)", placeholder: "напр. м. Київ" },
 ];
 
 export default function OrganizationSettings() {
@@ -420,7 +426,7 @@ export default function OrganizationSettings() {
                 value={orgDirector}
                 onChange={(e) => setOrgDirector(e.target.value)}
                 className="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                placeholder="напр. Погребицький Ю.В."
+                placeholder="напр. Іваненко І.І."
               />
             </div>
             <div>

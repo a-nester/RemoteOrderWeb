@@ -3,8 +3,10 @@ import { useParams, useNavigate } from "react-router-dom";
 import { OrderService } from "../../services/order.service";
 import { ProductsService } from "../../services/products.service";
 import { RealizationService } from "../../services/realization.service";
+import { OrganizationService } from "../../services/organization.service";
 import type { Order } from "../../types/order";
 import type { Product } from "../../types/product";
+import type { Organization } from "../../types/organization";
 import { ArrowLeft, Printer, FileText } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { calculateVatDocumentTotals, priceNoVatToWithVat, round2 } from "../../utils/vat.utils";
@@ -15,6 +17,7 @@ export default function OrderDetails() {
   const { t } = useTranslation();
   const [order, setOrder] = useState<Order | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
+  const [organization, setOrganization] = useState<Organization | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -25,12 +28,14 @@ export default function OrderDetails() {
     if (!id) return;
     setLoading(true);
     try {
-      const [orderData, productsData] = await Promise.all([
+      const [orderData, productsData, orgData] = await Promise.all([
         OrderService.getOrder(id),
         ProductsService.fetchProducts().then((res) => res.products),
+        OrganizationService.getOrganization().catch(() => null),
       ]);
       setOrder(orderData);
       setProducts(productsData);
+      setOrganization(orgData);
     } catch (error) {
       console.error(error);
       alert("Failed to load order details");
@@ -278,7 +283,7 @@ export default function OrderDetails() {
             <div className="w-40 font-bold underline text-left">
               {t("print.supplier", "Supplier")}
             </div>
-            <div className="text-left">МілКрай</div>
+            <div className="text-left">{organization?.name || ""}</div>
           </div>
           <div className="flex mb-2">
             <div className="w-40 font-bold underline text-left">
