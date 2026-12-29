@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import type { Organization, OrganizationRequisites } from '../types/organization';
 import { numberToWordsUk } from '../utils/numberToWords';
+import { BrandLogo } from './BrandLogo';
 
 export interface RealizationPrintData {
     id?: string;
@@ -96,11 +97,14 @@ export default function RealizationInvoicePrint({
             className="text-black bg-white p-6 w-full max-w-none print:p-0 print:m-0 print:w-full select-text"
             style={{ fontFamily: "'Times New Roman', Times, serif, Arial" }}
         >
-            {copyLabel && (
-                <div className="text-right text-xs font-semibold text-gray-500 mb-1 italic">
-                    {copyLabel}
-                </div>
-            )}
+            <div className="flex items-center justify-between mb-2">
+                <BrandLogo variant="monochrome" size="sm" />
+                {copyLabel && (
+                    <div className="text-right text-xs font-semibold text-black italic">
+                        {copyLabel}
+                    </div>
+                )}
+            </div>
 
             {/* Header Section */}
             <div className="mb-5 text-sm sm:text-base leading-relaxed space-y-1.5">

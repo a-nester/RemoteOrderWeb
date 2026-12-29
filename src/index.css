@@ -1,3 +1,25 @@
 @import "tailwindcss";
 
 @variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* RemoteOrder Core ERP Indigo — unifies all existing indigo-600/700 UI accents */
+  --color-indigo-600: #3730a3;
+  --color-indigo-700: #2e3192;
+
+  /* RemoteOrder Ecosystem Brand Tokens */
+  --color-brand-core: #2e3192;
+  --color-brand-core-mid: #3730a3;
+  --color-brand-mobile: #06b6d4;
+  --color-brand-mobile-sky: #0ea5e9;
+  --color-brand-client: #0d9488;
+  --color-brand-client-emerald: #10b981;
+  --color-brand-ink: #0f172a;
+}
+
+@media print {
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

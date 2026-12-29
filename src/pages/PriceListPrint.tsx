@@ -12,6 +12,7 @@ import type { ActiveClientDiscount } from '../types/clientPriceDocument';
 import type { PriceType } from '../types/priceType';
 import { getEffectiveProductPrice } from '../utils/price.utils';
 import { priceNoVatToWithVat } from '../utils/vat.utils';
+import { BrandLogo } from '../components/BrandLogo';
 
 export default function PriceListPrint() {
     const [searchParams] = useSearchParams();
@@ -136,16 +137,19 @@ export default function PriceListPrint() {
     return (
         <div className="bg-white p-6 max-w-5xl mx-auto text-black font-sans text-xs sm:text-sm">
             {/* Header Information */}
-            <div className="mb-4">
-                <div className="font-semibold text-gray-700">Контактна інформація:</div>
-                <div className="text-gray-900 font-medium">
-                    {[organization?.name, organization?.requisites?.address || organization?.fullDetails].filter(Boolean).join(' ')}
-                </div>
-                {(organization?.requisites?.salesPhone || organization?.requisites?.phone) && (
-                    <div className="font-bold mt-1 text-indigo-900">
-                        Відділ продажу: {organization?.requisites?.salesPhone || organization?.requisites?.phone}
+            <div className="mb-4 flex items-start justify-between gap-4">
+                <div>
+                    <div className="font-semibold text-gray-700">Контактна інформація:</div>
+                    <div className="text-gray-900 font-medium">
+                        {[organization?.name, organization?.requisites?.address || organization?.fullDetails].filter(Boolean).join(' ')}
                     </div>
-                )}
+                    {(organization?.requisites?.salesPhone || organization?.requisites?.phone) && (
+                        <div className="font-bold mt-1 text-[#2E3192] print:text-black">
+                            Відділ продажу: {organization?.requisites?.salesPhone || organization?.requisites?.phone}
+                        </div>
+                    )}
+                </div>
+                <BrandLogo variant="monochrome" size="sm" className="shrink-0" />
             </div>
 
             {/* Title Banner */}

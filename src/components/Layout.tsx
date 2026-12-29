@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { clsx } from "clsx";
 import { useTranslation } from "react-i18next";
+import { BrandLogo } from "./BrandLogo";
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -101,16 +102,14 @@ export default function Layout({ children, title }: LayoutProps) {
       {/* Sidebar */}
       <div
         className={clsx(
-          "fixed inset-y-0 left-0 w-64 bg-white dark:bg-gray-800 shadow-lg transform transition-transform duration-300 ease-in-out z-40 print:hidden flex flex-col h-full",
+          "fixed inset-y-0 left-0 w-64 bg-white dark:bg-[#1E293B] shadow-lg border-r border-slate-200 dark:border-slate-700 transform transition-transform duration-300 ease-in-out z-40 print:hidden flex flex-col h-full",
           isSidebarOpen
             ? "translate-x-0"
             : "-translate-x-full md:translate-x-0",
         )}
       >
-        <div className="flex-none flex items-center justify-between px-4 h-16 border-b dark:border-gray-700">
-          <h1 className="text-xl font-bold text-indigo-600 dark:text-indigo-400">
-            RemoteOrder
-          </h1>
+        <div className="flex-none flex items-center justify-between px-4 h-16 border-b border-slate-200 dark:border-slate-700">
+          <BrandLogo variant="core" badge="CORE" size="md" />
           <button
             onClick={() => setIsSidebarOpen(false)}
             className="md:hidden text-gray-500 hover:text-gray-700 dark:text-gray-400"
@@ -747,21 +746,21 @@ export default function Layout({ children, title }: LayoutProps) {
             </div>
           )}
         </nav>
-        <div className="bg-white dark:bg-gray-800 p-4 border-t">
+        <div className="bg-white dark:bg-[#1E293B] p-4 border-t border-slate-200 dark:border-slate-700">
           <div className="flex items-center">
             <div className="flex-shrink-0">
-              <div className="h-8 w-8 rounded-full bg-indigo-100 flex items-center justify-center">
-                <User className="h-5 w-5 text-indigo-600" />
+              <div className="h-8 w-8 rounded-full bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center">
+                <User className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
               </div>
             </div>
-            <div className="ml-3">
-              <p className="text-sm font-medium text-gray-700">{user?.email}</p>
-              <p className="text-xs text-gray-500 capitalize">{user?.role}</p>
+            <div className="ml-3 min-w-0">
+              <p className="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">{user?.email}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 capitalize">{user?.role}</p>
             </div>
           </div>
           <button
             onClick={handleLogout}
-            className="mt-4 flex items-center w-full px-4 py-2 text-sm font-medium text-red-600 rounded-md hover:bg-red-50 transition-colors"
+            className="mt-4 flex items-center w-full px-4 py-2 text-sm font-medium text-red-600 dark:text-red-400 rounded-md hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
           >
             <LogOut className="mr-3 h-5 w-5" />
             Sign out
@@ -771,16 +770,17 @@ export default function Layout({ children, title }: LayoutProps) {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 md:ml-64 h-screen overflow-y-auto overflow-x-hidden transition-all duration-300">
-        <header className="bg-white shadow-sm h-16 flex items-center justify-between px-4 sm:px-6 lg:px-8 print:hidden md:hidden sticky top-0 z-20">
-          <div className="flex items-center">
+        <header className="bg-white dark:bg-[#1E293B] border-b border-slate-200 dark:border-slate-700 shadow-sm h-16 flex items-center justify-between px-4 sm:px-6 lg:px-8 print:hidden md:hidden sticky top-0 z-20">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               onClick={() => setIsSidebarOpen(true)}
-              className="mr-4 md:hidden text-gray-500 hover:text-gray-700 focus:outline-none"
+              className="mr-1.5 md:hidden text-slate-500 hover:text-slate-700 dark:text-slate-400 focus:outline-none"
             >
               <Menu size={24} />
             </button>
-            <h2 className="text-xl font-semibold text-gray-800">
-              {title || "Dashboard"}
+            <BrandLogo variant="core" mode="mark" size="sm" />
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-50 truncate">
+              {title || "RemoteOrder"}
             </h2>
           </div>
         </header>
