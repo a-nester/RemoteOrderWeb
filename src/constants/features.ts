@@ -10,6 +10,7 @@ export const ALL_FEATURES = [
   'client_apps',
   'price_list_export',
   'telegram_backups',
+  'sales_channels',
 ] as const;
 
 export type FeatureKey = (typeof ALL_FEATURES)[number];
@@ -58,5 +59,9 @@ export const FEATURE_CATALOG: Record<FeatureKey, { name: string; description: st
   telegram_backups: {
     name: 'Автобекапи в Telegram',
     description: 'Персональний Telegram-бот компанії та вивантаження резервних копій даних організації',
+  },
+  sales_channels: {
+    name: 'Інтернет-магазин та маркетплейси',
+    description: 'Синхронізація каталогу, цін, залишків і замовлень із власним сайтом, Prom.ua та іншими каналами продажу',
   },
 };
